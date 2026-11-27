@@ -1,0 +1,57 @@
+@model IEnumerable<MaomaoPlay.Web.Models.tbl_cat_categorias_juego>
+@{
+    ViewData["Title"] = "Catálogo de Categorías de Videojuego";
+    bool esAdmin = User.IsInRole("Administrador General");
+}
+
+<header class="flex items-center justify-between">
+  <div>
+    <h1 class="font-headline text-headline-lg text-on-background">Catálogo de Categorías de Videojuego (tbl_cat_categorias_juego)</h1>
+    <p class="font-body text-body-md text-on-surface-variant">Gestión operativa con filtro global de baja lógica y columnas de auditoría ocultas</p>
+  </div>
+  <a asp-action="Create" class="inline-flex items-center gap-gutter-xs px-gutter-lg py-gutter-sm rounded bg-accent text-on-accent font-body text-label-lg font-bold hover:opacity-90">
+    <span class="material-symbols-outlined text-body-lg">add_circle</span>
+    <span>+ Nuevo Registro</span>
+  </a>
+</header>
+
+<section class="bg-surface border border-outline rounded-md p-gutter-xl">
+  <div class="border border-outline rounded overflow-x-auto">
+    <table class="w-full text-left border-collapse">
+      <thead class="bg-surface-container border-b border-outline">
+        <tr>
+          <th class="px-gutter-sm py-gutter-sm font-body text-label-sm text-on-surface-variant">ID</th>
+          <th class="px-gutter-sm py-gutter-sm font-body text-label-sm text-on-surface-variant">Nombre de Categoría</th>
+          <th class="px-gutter-sm py-gutter-sm font-body text-label-sm text-on-surface-variant">Descripción</th>
+          <th class="px-gutter-sm py-gutter-sm font-body text-label-sm text-on-surface-variant text-right">Acciones</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-outline">
+        @foreach (var item in Model)
+        {
+          <tr class="hover:bg-surface-container">
+            <td class="px-gutter-sm py-gutter-md font-mono text-mono-sm text-on-surface">#@item.id_categoria_juego</td>
+            <td class="px-gutter-sm py-gutter-md font-body text-body-md text-on-surface">@item.nombre_categoria</td>
+            <td class="px-gutter-sm py-gutter-md font-body text-body-md text-on-surface">@(item.descripcion ?? "—")</td>
+            <td class="px-gutter-sm py-gutter-md text-right whitespace-nowrap">
+              <div class="inline-flex items-center gap-gutter-xs">
+                <a asp-action="Edit" asp-route-id="@item.id_categoria_juego" title="Editar" class="p-1.5 rounded bg-surface-container border border-outline text-on-surface hover:border-primary">
+                  <span class="material-symbols-outlined text-body-md">edit</span>
+                </a>
+                @if (esAdmin)
+                {
+                  <a asp-action="Details" asp-route-id="@item.id_categoria_juego" title="Detalles y Auditoría Inmutable (Solo Admin)" class="p-1.5 rounded bg-surface-container border border-outline text-on-surface hover:border-primary">
+                    <span class="material-symbols-outlined text-body-md">visibility</span>
+                  </a>
+                }
+                <a asp-action="Delete" asp-route-id="@item.id_categoria_juego" title="Baja Lógica" class="p-1.5 rounded bg-surface-container border border-outline text-error hover:border-error">
+                  <span class="material-symbols-outlined text-body-md">delete</span>
+                </a>
+              </div>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>

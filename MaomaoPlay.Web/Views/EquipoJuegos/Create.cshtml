@@ -1,0 +1,42 @@
+@model MaomaoPlay.Web.Models.tbl_equipo_juegos
+@{
+    ViewData["Title"] = "Crear — Videojuegos Instalados por Estación (N:M)";
+}
+
+<nav aria-label="Breadcrumb" class="flex items-center gap-gutter-sm font-mono text-mono-sm text-on-surface-variant">
+  <a asp-action="Index" class="hover:text-accent">Videojuegos Instalados por Estación (N:M) (tbl_equipo_juegos)</a>
+  <span>/</span>
+  <span class="text-on-surface font-bold">Nuevo Registro</span>
+</nav>
+
+<section class="max-w-2xl bg-surface border border-outline rounded-md p-gutter-xl flex flex-col gap-gutter-lg">
+  <header class="border-b border-outline pb-gutter-md">
+    <h1 class="font-headline text-headline-md text-on-surface">Registrar en Videojuegos Instalados por Estación (N:M)</h1>
+    <p class="font-body text-body-sm text-on-surface-variant">Los 7 campos de auditoría se sellan automáticamente en el servidor.</p>
+  </header>
+
+  <form asp-action="Create" method="post" class="flex flex-col gap-gutter-md">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="All" class="text-error font-body text-body-sm"></div>
+    <label class="flex flex-col gap-gutter-xs">
+      <span class="font-body text-label-md text-on-surface">Estación / Equipo</span>
+      <select asp-for="id_equipo" asp-items="ViewBag.Equipos" class="w-full rounded bg-surface-container border border-outline px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-primary"></select>
+    </label>
+    <label class="flex flex-col gap-gutter-xs">
+      <span class="font-body text-label-md text-on-surface">Videojuego</span>
+      <select asp-for="id_juego" asp-items="ViewBag.Juegos" class="w-full rounded bg-surface-container border border-outline px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-primary"></select>
+    </label>
+    <label class="flex flex-col gap-gutter-xs">
+      <span class="font-body text-label-md text-on-surface">Versión Instalada</span>
+      <input asp-for="version_instalada" type="text" maxlength="20" class="w-full rounded bg-surface-container border border-outline px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-primary" />
+    </label>
+    <label class="flex flex-col gap-gutter-xs">
+      <span class="font-body text-label-md text-on-surface">Fecha de Instalación</span>
+      <input asp-for="fecha_instalacion" type="date" required class="w-full rounded bg-surface-container border border-outline px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-primary" />
+    </label>
+    <footer class="flex items-center justify-between pt-gutter-md border-t border-outline">
+      <a asp-action="Index" class="px-gutter-lg py-gutter-sm rounded bg-surface-container border border-outline text-on-surface font-body text-label-md">Cancelar</a>
+      <button type="submit" class="px-gutter-lg py-gutter-sm rounded bg-accent text-on-accent font-body text-label-lg font-bold hover:opacity-90">Guardar Registro</button>
+    </footer>
+  </form>
+</section>

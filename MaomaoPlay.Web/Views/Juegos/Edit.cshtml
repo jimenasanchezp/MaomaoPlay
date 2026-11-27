@@ -1,0 +1,50 @@
+@model MaomaoPlay.Web.Models.tbl_juegos
+@{
+    ViewData["Title"] = "Editar — Catálogo Maestro de Videojuegos";
+}
+
+<nav aria-label="Breadcrumb" class="flex items-center gap-gutter-sm font-mono text-mono-sm text-on-surface-variant">
+  <a asp-action="Index" class="hover:text-accent">Catálogo Maestro de Videojuegos (tbl_juegos)</a>
+  <span>/</span>
+  <span class="text-on-surface font-bold">Editar Registro #@Model.id_juego</span>
+</nav>
+
+<section class="max-w-2xl bg-surface border border-outline rounded-md p-gutter-xl flex flex-col gap-gutter-lg">
+  <header class="border-b border-outline pb-gutter-md">
+    <h1 class="font-headline text-headline-md text-on-surface">Editar Registro (tbl_juegos)</h1>
+  </header>
+
+  <form asp-action="Edit" method="post" class="flex flex-col gap-gutter-md">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="All" class="text-error font-body text-body-sm"></div>
+    <input type="hidden" asp-for="id_juego" />
+    <label class="flex flex-col gap-gutter-xs">
+      <span class="font-body text-label-md text-on-surface">Título del Videojuego</span>
+      <input asp-for="titulo" type="text" required maxlength="100" class="w-full rounded bg-surface-container border border-outline px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-primary" />
+    </label>
+    <label class="flex flex-col gap-gutter-xs">
+      <span class="font-body text-label-md text-on-surface">Categoría</span>
+      <select asp-for="id_categoria_juego" asp-items="ViewBag.Categorias" class="w-full rounded bg-surface-container border border-outline px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-primary"></select>
+    </label>
+    <label class="flex flex-col gap-gutter-xs">
+      <span class="font-body text-label-md text-on-surface">Clasificación ESRB (E, T, M)</span>
+      <input asp-for="clasificacion_edad" type="text" required maxlength="10" class="w-full rounded bg-surface-container border border-outline px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-primary" />
+    </label>
+    <label class="flex flex-col gap-gutter-xs">
+      <span class="font-body text-label-md text-on-surface">Máximo de Jugadores</span>
+      <input asp-for="max_jugadores" type="number" required min="1" max="100" class="w-full rounded bg-surface-container border border-outline px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-primary" />
+    </label>
+    <label class="flex flex-col gap-gutter-xs">
+      <span class="font-body text-label-md text-on-surface">Desarrollador / Publisher</span>
+      <input asp-for="desarrollador" type="text" maxlength="80" class="w-full rounded bg-surface-container border border-outline px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-primary" />
+    </label>
+    <label class="flex items-center gap-gutter-sm bg-surface-container border border-outline rounded p-gutter-md cursor-pointer">
+      <input asp-for="es_activo" type="checkbox" class="rounded bg-background border-outline-strong text-accent focus:ring-primary" />
+      <span class="font-body text-body-md text-on-surface">¿Juego Activo?</span>
+    </label>
+    <footer class="flex items-center justify-between pt-gutter-md border-t border-outline">
+      <a asp-action="Index" class="px-gutter-lg py-gutter-sm rounded bg-surface-container border border-outline text-on-surface font-body text-label-md">Volver</a>
+      <button type="submit" class="px-gutter-lg py-gutter-sm rounded bg-accent text-on-accent font-body text-label-lg font-bold hover:opacity-90">Guardar Cambios</button>
+    </footer>
+  </form>
+</section>

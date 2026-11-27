@@ -1,0 +1,28 @@
+@model MaomaoPlay.Web.Models.tbl_clientes
+@{
+    ViewData["Title"] = "Baja Lógica de Cliente";
+}
+
+<section class="max-w-xl bg-surface border-2 border-error rounded-md p-gutter-xl flex flex-col gap-gutter-lg">
+  <header class="border-b border-outline pb-gutter-md flex items-center gap-gutter-sm text-error">
+    <span class="material-symbols-outlined text-headline-md">delete_forever</span>
+    <h1 class="font-headline text-headline-md">Confirmar Baja Lógica (tbl_clientes #@Model.id_cliente)</h1>
+  </header>
+
+  <p class="font-body text-body-md text-on-surface-variant">
+    El sistema sellará <code class="font-mono text-accent">eliminado = true</code>, <code class="font-mono text-accent">id_usuario_elimina</code> y <code class="font-mono text-accent">fecha_eliminacion</code> mediante <code class="font-mono">InterceptorAuditoria</code> (jamás se ejecuta DELETE físico).
+  </p>
+
+  <div class="bg-surface-container border border-outline rounded p-gutter-md flex flex-col gap-gutter-xs font-mono text-mono-sm">
+    <div><span class="text-on-surface-variant">Gamertag:</span> <span class="text-on-surface">@@@Model.gamertag</span></div>
+    <div><span class="text-on-surface-variant">Nombre Completo:</span> <span class="text-on-surface">@Model.nombre_completo</span></div>
+    <div><span class="text-on-surface-variant">Teléfono:</span> <span class="text-on-surface">@Model.telefono</span></div>
+  </div>
+
+  <form asp-action="Delete" method="post" class="flex items-center justify-between pt-gutter-sm">
+    @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="id_cliente" />
+    <a asp-action="Index" class="px-gutter-lg py-gutter-sm rounded bg-surface-container border border-outline text-on-surface font-body text-label-md">Cancelar</a>
+    <button type="submit" class="px-gutter-lg py-gutter-sm rounded bg-error text-on-error font-body text-label-lg font-bold hover:opacity-90">Confirmar Baja Lógica</button>
+  </form>
+</section>

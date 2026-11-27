@@ -1,0 +1,66 @@
+@model MaomaoPlay.Web.Models.tbl_rentas_tiempo
+@{
+    ViewData["Title"] = "Crear — Rentas de Tiempo y Sesiones de Juego";
+}
+
+<nav aria-label="Breadcrumb" class="flex items-center gap-gutter-sm font-mono text-mono-sm text-on-surface-variant">
+  <a asp-action="Index" class="hover:text-accent">Rentas de Tiempo y Sesiones de Juego (tbl_rentas_tiempo)</a>
+  <span>/</span>
+  <span class="text-on-surface font-bold">Nuevo Registro</span>
+</nav>
+
+<section class="max-w-2xl bg-surface border border-outline rounded-md p-gutter-xl flex flex-col gap-gutter-lg">
+  <header class="border-b border-outline pb-gutter-md">
+    <h1 class="font-headline text-headline-md text-on-surface">Registrar en Rentas de Tiempo y Sesiones de Juego</h1>
+    <p class="font-body text-body-sm text-on-surface-variant">Los 7 campos de auditoría se sellan automáticamente en el servidor.</p>
+  </header>
+
+  <form asp-action="Create" method="post" class="flex flex-col gap-gutter-md">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="All" class="text-error font-body text-body-sm"></div>
+    <label class="flex flex-col gap-gutter-xs">
+      <span class="font-body text-label-md text-on-surface">Folio de Renta</span>
+      <input asp-for="folio_renta" type="text" required maxlength="20" class="w-full rounded bg-surface-container border border-outline px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-primary" />
+    </label>
+    <label class="flex flex-col gap-gutter-xs">
+      <span class="font-body text-label-md text-on-surface">Estación / Equipo</span>
+      <select asp-for="id_equipo" asp-items="ViewBag.Equipos" class="w-full rounded bg-surface-container border border-outline px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-primary"></select>
+    </label>
+    <label class="flex flex-col gap-gutter-xs">
+      <span class="font-body text-label-md text-on-surface">Cliente</span>
+      <select asp-for="id_cliente" asp-items="ViewBag.Clientes" class="w-full rounded bg-surface-container border border-outline px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-primary"></select>
+    </label>
+    <label class="flex flex-col gap-gutter-xs">
+      <span class="font-body text-label-md text-on-surface">Tarifa de Tiempo</span>
+      <select asp-for="id_tarifa" asp-items="ViewBag.Tarifas" class="w-full rounded bg-surface-container border border-outline px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-primary"></select>
+    </label>
+    <label class="flex flex-col gap-gutter-xs">
+      <span class="font-body text-label-md text-on-surface">Cajero</span>
+      <select asp-for="id_usuario_cajero" asp-items="ViewBag.Cajeros" class="w-full rounded bg-surface-container border border-outline px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-primary"></select>
+    </label>
+    <label class="flex flex-col gap-gutter-xs">
+      <span class="font-body text-label-md text-on-surface">Estatus de Renta</span>
+      <select asp-for="id_estatus_renta" asp-items="ViewBag.EstatusRenta" class="w-full rounded bg-surface-container border border-outline px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-primary"></select>
+    </label>
+    <label class="flex flex-col gap-gutter-xs">
+      <span class="font-body text-label-md text-on-surface">Fecha/Hora Inicio (UTC)</span>
+      <input asp-for="fecha_hora_inicio" type="datetime-local" required class="w-full rounded bg-surface-container border border-outline px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-primary" />
+    </label>
+    <label class="flex flex-col gap-gutter-xs">
+      <span class="font-body text-label-md text-on-surface">Minutos Contratados</span>
+      <input asp-for="minutos_contratados" type="number" required min="1" class="w-full rounded bg-surface-container border border-outline px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-primary" />
+    </label>
+    <label class="flex flex-col gap-gutter-xs">
+      <span class="font-body text-label-md text-on-surface">Minutos Consumidos</span>
+      <input asp-for="minutos_consumidos" type="number" required min="0" class="w-full rounded bg-surface-container border border-outline px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-primary" />
+    </label>
+    <label class="flex flex-col gap-gutter-xs">
+      <span class="font-body text-label-md text-on-surface">Monto por Tiempo (MXN)</span>
+      <input asp-for="monto_tiempo" type="number" required step="0.01" min="0" class="w-full rounded bg-surface-container border border-outline px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-primary" />
+    </label>
+    <footer class="flex items-center justify-between pt-gutter-md border-t border-outline">
+      <a asp-action="Index" class="px-gutter-lg py-gutter-sm rounded bg-surface-container border border-outline text-on-surface font-body text-label-md">Cancelar</a>
+      <button type="submit" class="px-gutter-lg py-gutter-sm rounded bg-accent text-on-accent font-body text-label-lg font-bold hover:opacity-90">Guardar Registro</button>
+    </footer>
+  </form>
+</section>

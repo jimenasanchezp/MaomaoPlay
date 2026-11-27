@@ -1,0 +1,53 @@
+﻿@model IEnumerable<MaomaoPlay.Web.Models.tbl_bitacora_accesos>
+@{
+    ViewData["Title"] = "Bitácora de Accesos y Eventos de Seguridad";
+    bool esAdmin = User.IsInRole("Administrador General");
+}
+
+<header class="flex items-center justify-between">
+  <div>
+    <h1 class="font-headline text-headline-lg text-on-background">Bitácora de Accesos y Eventos de Seguridad (tbl_bitacora_accesos)</h1>
+    <p class="font-body text-body-md text-on-surface-variant">Registro de solo lectura: los eventos los escribe únicamente el sistema y no se pueden editar ni eliminar</p>
+  </div>
+</header>
+
+<section class="bg-surface border border-outline rounded-md p-gutter-xl">
+  <div class="border border-outline rounded overflow-x-auto">
+    <table class="w-full text-left border-collapse">
+      <thead class="bg-surface-container border-b border-outline">
+        <tr>
+          <th class="px-gutter-sm py-gutter-sm font-body text-label-sm text-on-surface-variant">ID</th>
+          <th class="px-gutter-sm py-gutter-sm font-body text-label-sm text-on-surface-variant">Usuario</th>
+          <th class="px-gutter-sm py-gutter-sm font-body text-label-sm text-on-surface-variant">Tipo de Evento</th>
+          <th class="px-gutter-sm py-gutter-sm font-body text-label-sm text-on-surface-variant">Dirección IP</th>
+          <th class="px-gutter-sm py-gutter-sm font-body text-label-sm text-on-surface-variant">Fecha y Hora</th>
+          <th class="px-gutter-sm py-gutter-sm font-body text-label-sm text-on-surface-variant">Detalles</th>
+          <th class="px-gutter-sm py-gutter-sm font-body text-label-sm text-on-surface-variant text-right">Acciones</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-outline">
+        @foreach (var item in Model)
+        {
+          <tr class="hover:bg-surface-container">
+            <td class="px-gutter-sm py-gutter-md font-mono text-mono-sm text-on-surface">#@item.id_bitacora</td>
+            <td class="px-gutter-sm py-gutter-md font-mono text-mono-sm text-on-surface">@(item.Usuario?.nombre_usuario ?? item.id_usuario.ToString())</td>
+            <td class="px-gutter-sm py-gutter-md font-mono text-mono-sm text-on-surface">@item.tipo_evento</td>
+            <td class="px-gutter-sm py-gutter-md font-mono text-mono-sm text-on-surface">@item.direccion_ip</td>
+            <td class="px-gutter-sm py-gutter-md font-mono text-mono-sm text-on-surface">@item.fecha_hora.ToString("dd/MM/yyyy HH:mm:ss") UTC</td>
+            <td class="px-gutter-sm py-gutter-md font-body text-body-md text-on-surface">@(item.detalles ?? "—")</td>
+            <td class="px-gutter-sm py-gutter-md text-right whitespace-nowrap">
+              <div class="inline-flex items-center gap-gutter-xs">
+                @if (esAdmin)
+                {
+                  <a asp-action="Details" asp-route-id="@item.id_bitacora" title="Detalles y Auditoría Inmutable (Solo Admin)" class="p-1.5 rounded bg-surface-container border border-outline text-on-surface hover:border-primary">
+                    <span class="material-symbols-outlined text-body-md">visibility</span>
+                  </a>
+                }
+              </div>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>

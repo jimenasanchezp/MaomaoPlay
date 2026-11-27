@@ -1,0 +1,28 @@
+@model MaomaoPlay.Web.Models.tbl_cat_estatus_equipo
+@{
+    ViewData["Title"] = "Baja Lógica — Catálogo de Estatus de Equipo";
+}
+
+<section class="max-w-xl bg-surface border-2 border-error rounded-md p-gutter-xl flex flex-col gap-gutter-lg">
+  <header class="border-b border-outline pb-gutter-md flex items-center gap-gutter-sm text-error">
+    <span class="material-symbols-outlined text-headline-md">delete_forever</span>
+    <h1 class="font-headline text-headline-md">Confirmar Baja Lógica (tbl_cat_estatus_equipo #@Model.id_estatus_equipo)</h1>
+  </header>
+
+  <p class="font-body text-body-md text-on-surface-variant">
+    Esta operación ejecuta exclusivamente <strong>Baja Lógica</strong> (<code class="font-mono text-accent">eliminado = true</code>) sellando usuario y fecha UTC desde <code class="font-mono">InterceptorAuditoria</code>.
+  </p>
+
+  <div class="bg-surface-container border border-outline rounded p-gutter-md flex flex-col gap-gutter-xs font-mono text-mono-sm">
+    <div class="flex items-center justify-between"><span class="text-on-surface-variant">ID:</span> <span class="text-on-surface">#@Model.id_estatus_equipo</span></div>
+    <div class="flex items-center justify-between"><span class="text-on-surface-variant">Nombre del Estatus:</span> <span class="text-on-surface">@Model.nombre_estatus</span></div>
+    <div class="flex items-center justify-between"><span class="text-on-surface-variant">¿Permite Renta?:</span> <span class="text-on-surface">@(Model.permite_renta ? "Sí (Disponible)" : "No (Bloqueado)")</span></div>
+  </div>
+
+  <form asp-action="Delete" method="post" class="flex items-center justify-between pt-gutter-sm">
+    @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="id_estatus_equipo" />
+    <a asp-action="Index" class="px-gutter-lg py-gutter-sm rounded bg-surface-container border border-outline text-on-surface font-body text-label-md">Cancelar</a>
+    <button type="submit" class="px-gutter-lg py-gutter-sm rounded bg-error text-on-error font-body text-label-lg font-bold hover:opacity-90">Confirmar Baja Lógica</button>
+  </form>
+</section>

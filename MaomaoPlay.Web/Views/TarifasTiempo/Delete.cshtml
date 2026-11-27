@@ -1,0 +1,30 @@
+@model MaomaoPlay.Web.Models.tbl_tarifas_tiempo
+@{
+    ViewData["Title"] = "Baja Lógica — Tarifas de Tiempo de Renta";
+}
+
+<section class="max-w-xl bg-surface border-2 border-error rounded-md p-gutter-xl flex flex-col gap-gutter-lg">
+  <header class="border-b border-outline pb-gutter-md flex items-center gap-gutter-sm text-error">
+    <span class="material-symbols-outlined text-headline-md">delete_forever</span>
+    <h1 class="font-headline text-headline-md">Confirmar Baja Lógica (tbl_tarifas_tiempo #@Model.id_tarifa)</h1>
+  </header>
+
+  <p class="font-body text-body-md text-on-surface-variant">
+    Esta operación ejecuta exclusivamente <strong>Baja Lógica</strong> (<code class="font-mono text-accent">eliminado = true</code>) sellando usuario y fecha UTC desde <code class="font-mono">InterceptorAuditoria</code>.
+  </p>
+
+  <div class="bg-surface-container border border-outline rounded p-gutter-md flex flex-col gap-gutter-xs font-mono text-mono-sm">
+    <div class="flex items-center justify-between"><span class="text-on-surface-variant">ID:</span> <span class="text-on-surface">#@Model.id_tarifa</span></div>
+    <div class="flex items-center justify-between"><span class="text-on-surface-variant">Nombre de Tarifa:</span> <span class="text-on-surface">@Model.nombre_tarifa</span></div>
+    <div class="flex items-center justify-between"><span class="text-on-surface-variant">Duración:</span> <span class="text-on-surface">@Model.minutos_duracion min</span></div>
+    <div class="flex items-center justify-between"><span class="text-on-surface-variant">Precio:</span> <span class="text-on-surface">$@Model.precio.ToString("F2") MXN</span></div>
+    <div class="flex items-center justify-between"><span class="text-on-surface-variant">Activa:</span> <span class="text-on-surface">@(Model.es_activo ? "Activa" : "Inactiva")</span></div>
+  </div>
+
+  <form asp-action="Delete" method="post" class="flex items-center justify-between pt-gutter-sm">
+    @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="id_tarifa" />
+    <a asp-action="Index" class="px-gutter-lg py-gutter-sm rounded bg-surface-container border border-outline text-on-surface font-body text-label-md">Cancelar</a>
+    <button type="submit" class="px-gutter-lg py-gutter-sm rounded bg-error text-on-error font-body text-label-lg font-bold hover:opacity-90">Confirmar Baja Lógica</button>
+  </form>
+</section>

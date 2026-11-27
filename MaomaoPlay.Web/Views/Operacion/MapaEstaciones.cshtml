@@ -1,0 +1,924 @@
+﻿@using System.Text.Json
+@model IEnumerable<MaomaoPlay.Web.Models.tbl_equipos>
+@{
+    ViewData["Title"] = "Estaciones (16) — Vista Unificada";
+    var rentasActivas = ViewBag.RentasActivas as List<tbl_rentas_tiempo> ?? new List<tbl_rentas_tiempo>();
+    var rentasYaCobradas = ViewBag.RentasYaCobradas as List<int> ?? new List<int>();
+    var clientes = ViewBag.Clientes as List<tbl_clientes> ?? new List<tbl_clientes>();
+    var tarifas = ViewBag.Tarifas as List<tbl_tarifas_tiempo> ?? new List<tbl_tarifas_tiempo>();
+    var productos = ViewBag.Productos as List<tbl_productos> ?? new List<tbl_productos>();
+    var danosPendientes = ViewBag.UltimosDanos as List<tbl_reportes_danos> ?? new List<tbl_reportes_danos>();
+    var mantenimientos = ViewBag.UltimosMantenimientos as List<tbl_mantenimiento> ?? new List<tbl_mantenimiento>();
+
+    int ocupadasCount = 0;
+    int porVencerCount = 0;
+    int disponiblesCount = 0;
+    int mantenimientoCount = 0;
+
+    var estacionesDto = new List<object>();
+    int defaultStationId = Model.FirstOrDefault()?.id_equipo ?? 1;
+    bool foundPrioritySelection = false;
+
+    foreach (var eq in Model)
+    {
+        var renta = rentasActivas.FirstOrDefault(r => r.id_equipo == eq.id_equipo);
+        bool enMantenimiento = eq.id_estatus_equipo == 4 || eq.id_estatus_equipo == 5 || eq.id_estatus_equipo == 3;
+        bool estaOcupada = !enMantenimiento && (renta != null || eq.id_estatus_equipo == 2);
+
+        string estadoClave;
+        int segRestantes = 0;
+        bool esPausada = false;
+
+        if (enMantenimiento)
+        {
+            estadoClave = "mantenimiento";
+            mantenimientoCount++;
+        }
+        else if (estaOcupada && renta != null)
+        {
+            esPausada = renta.id_estatus_renta == 2;
+            if (esPausada)
+            {
+                segRestantes = Math.Max(0, (renta.minutos_contratados - renta.minutos_consumidos) * 60);
+            }
+            else
+            {
+                var finUtc = renta.fecha_hora_inicio.AddMinutes(renta.minutos_contratados);
+                segRestantes = (int)Math.Max(0, (finUtc - DateTime.UtcNow).TotalSeconds);
+            }
+
+            if (!esPausada && segRestantes <= 300)
+            {
+                estadoClave = "por_vencer";
+                porVencerCount++;
+                if (!foundPrioritySelection)
+                {
+                    defaultStationId = eq.id_equipo;
+                    foundPrioritySelection = true;
+                }
+            }
+            else
+            {
+                estadoClave = esPausada ? "pausada" : "ocupada";
+                if (!foundPrioritySelection)
+                {
+                    defaultStationId = eq.id_equipo;
+                }
+            }
+            ocupadasCount++;
+        }
+        else
+        {
+            estadoClave = "disponible";
+            disponiblesCount++;
+        }
+
+        var danoEq = danosPendientes.FirstOrDefault(d => d.id_equipo == eq.id_equipo);
+        var mantEq = mantenimientos.FirstOrDefault(m => m.id_equipo == eq.id_equipo);
+        string motivoMant = danoEq != null
+            ? $"{danoEq.periferico_afectado} (#{danoEq.id_reporte_dano})"
+            : (mantEq?.descripcion_problema ?? eq.especificaciones ?? "Revisión técnica");
+
+        estacionesDto.Add(new
+        {
+            idEquipo = eq.id_equipo,
+            codigo = eq.codigo_equipo,
+            nombre = eq.nombre_equipo,
+            especificaciones = eq.especificaciones ?? "Estación lista",
+            estado = estadoClave,
+            motivoMant,
+            renta = renta == null ? null : new
+            {
+                idRenta = renta.id_renta,
+                folio = renta.folio_renta,
+                idCliente = renta.id_cliente,
+                gamertag = renta.Cliente?.gamertag ?? "Jugador",
+                nombreCliente = renta.Cliente?.nombre_completo ?? "Cliente",
+                tarifaNombre = renta.Tarifa?.nombre_tarifa ?? $"{renta.minutos_contratados} min",
+                minutosContratados = renta.minutos_contratados,
+                montoTiempo = renta.monto_tiempo,
+                yaPagada = rentasYaCobradas.Contains(renta.id_renta),
+                esPausada,
+                segundosRestantes = segRestantes
+            }
+        });
+    }
+
+    var productosDto = productos.Select(p => new
+    {
+        id = p.id_producto,
+        codigo = p.codigo_barras,
+        nombre = p.nombre_producto,
+        precio = p.precio_venta,
+        stock = p.stock_actual,
+        stockMinimo = p.stock_minimo
+    });
+
+    var danosDto = danosPendientes.Where(d => d.monto_cobrado > 0).Select(d => new
+    {
+        id = d.id_reporte_dano,
+        idCliente = d.id_cliente,
+        idEquipo = d.id_equipo,
+        etiqueta = $"{d.periferico_afectado} ({d.Equipo?.codigo_equipo})",
+        monto = d.monto_cobrado
+    });
+}
+
+<div id="antiforgery-holder" class="hidden">@Html.AntiForgeryToken()</div>
+
+<div class="flex flex-col lg:flex-row w-full gap-gutter-lg items-start">
+  <!-- COLUMNA IZQUIERDA (65%): Grid Minimalista de 16 Estaciones -->
+  <section class="w-full lg:flex-1 min-w-0 flex flex-col gap-gutter-lg">
+    <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-md">
+        <h1 class="font-headline text-headline-lg text-on-background">Estaciones (16)</h1>
+        <span class="px-gutter-sm py-0.5 rounded-full bg-surface-container border border-outline font-mono text-mono-sm text-on-surface-variant">Planta Principal</span>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-x-5 gap-y-2 font-body text-body-sm text-on-surface-variant">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-primary inline-block"></span>
+          <span>@ocupadasCount Ocupadas</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-warning inline-block"></span>
+          <span class="text-warning font-medium"><span id="badge-por-vencer">@porVencerCount</span> Por vencer</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-accent inline-block"></span>
+          <span>@disponiblesCount Disponibles</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-error inline-block"></span>
+          <span>@mantenimientoCount Mantenimiento</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Matriz 4x4 limpia (sin botones internos para evitar clics accidentales) -->
+    <div class="grid grid-cols-2 md:grid-cols-3 2xl:grid-cols-4 gap-gutter-md">
+      @foreach (var eq in Model)
+      {
+        var renta = rentasActivas.FirstOrDefault(r => r.id_equipo == eq.id_equipo);
+        bool enMantenimiento = eq.id_estatus_equipo == 4 || eq.id_estatus_equipo == 5 || eq.id_estatus_equipo == 3;
+        bool estaOcupada = !enMantenimiento && (renta != null || eq.id_estatus_equipo == 2);
+
+        string dotColor = "bg-accent";
+        string textColor = "text-accent";
+        string estadoTexto = "Disponible";
+        string gamerTexto = "En espera";
+        string timerTexto = "--:--:--";
+        int segRestantes = 0;
+        bool esPausada = false;
+        bool porVencer = false;
+
+        if (enMantenimiento)
+        {
+            dotColor = "bg-error";
+            textColor = "text-error";
+            estadoTexto = "Mantenimiento";
+            gamerTexto = "En revisión";
+            timerTexto = "Inactiva";
+        }
+        else if (estaOcupada && renta != null)
+        {
+            esPausada = renta.id_estatus_renta == 2;
+            if (esPausada)
+            {
+                segRestantes = Math.Max(0, (renta.minutos_contratados - renta.minutos_consumidos) * 60);
+                dotColor = "bg-on-surface-variant";
+                textColor = "text-on-surface-variant";
+                estadoTexto = "Pausada";
+            }
+            else
+            {
+                var finUtc = renta.fecha_hora_inicio.AddMinutes(renta.minutos_contratados);
+                segRestantes = (int)Math.Max(0, (finUtc - DateTime.UtcNow).TotalSeconds);
+                porVencer = segRestantes <= 300;
+                dotColor = porVencer ? "bg-warning animate-pulse" : "bg-primary";
+                textColor = porVencer ? "text-warning" : "text-on-surface-variant";
+                estadoTexto = porVencer ? "Por vencer" : "Ocupada";
+            }
+            var ts = TimeSpan.FromSeconds(segRestantes);
+            timerTexto = $"{(int)ts.TotalHours:D2}:{ts.Minutes:D2}:{ts.Seconds:D2}";
+            gamerTexto = "@" + (renta.Cliente?.gamertag ?? "Jugador");
+        }
+
+        bool isSelected = eq.id_equipo == defaultStationId;
+
+        <article id="station-card-@eq.id_equipo"
+                 role="button"
+                 tabindex="0"
+                 onclick="seleccionarEstacion(@eq.id_equipo)"
+                 onkeydown="if(event.key==='Enter'||event.key===' ')seleccionarEstacion(@eq.id_equipo)"
+                 class="station-card bg-surface rounded p-gutter-lg cursor-pointer transition-all duration-state-change hover:bg-surface-container @(isSelected ? "border-2 border-primary" : "border border-outline") @(enMantenimiento ? "opacity-75" : "")">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-headline text-headline-sm text-on-surface font-bold whitespace-nowrap">@eq.codigo_equipo</span>
+            <div id="station-status-wrap-@eq.id_equipo" class="flex items-center gap-1.5 font-mono text-mono-sm whitespace-nowrap @textColor">
+              <span id="station-dot-@eq.id_equipo" class="w-2 h-2 rounded-full @dotColor inline-block"></span>
+              <span id="station-status-@eq.id_equipo">@estadoTexto</span>
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-outline flex items-center justify-between gap-2">
+            <span class="font-body text-body-sm @(estaOcupada ? "text-on-surface" : "text-on-surface-variant") truncate max-w-[95px]">@gamerTexto</span>
+            @if (estaOcupada && renta != null)
+            {
+              <span class="station-timer font-mono text-mono-md @(porVencer ? "text-warning font-bold" : "text-on-surface") tabular-nums whitespace-nowrap"
+                    data-station-id="@eq.id_equipo"
+                    data-remaining="@segRestantes"
+                    data-paused="@(esPausada ? "true" : "false")">@timerTexto</span>
+            }
+            else
+            {
+              <span class="font-mono text-mono-md whitespace-nowrap @(enMantenimiento ? "text-error" : "text-on-surface-variant")">@timerTexto</span>
+            }
+          </div>
+        </article>
+      }
+    </div>
+  </section>
+
+  <!-- COLUMNA DERECHA (35%): Consola Única de Operación y Cobro -->
+  <aside class="w-full lg:w-[380px] lg:shrink-0 bg-surface border border-outline rounded-md p-gutter-xl flex flex-col gap-gutter-lg sticky top-4">
+    <div id="panel-estacion-contenido" class="flex flex-col gap-gutter-lg">
+      <!-- Renderizado dinámico por JS al seleccionar estación -->
+    </div>
+  </aside>
+</div>
+
+@section Scripts {
+<script>
+  const estacionesData = @Html.Raw(JsonSerializer.Serialize(estacionesDto));
+  const productosData = @Html.Raw(JsonSerializer.Serialize(productosDto));
+  const danosData = @Html.Raw(JsonSerializer.Serialize(danosDto));
+  const tarifasData = @Html.Raw(JsonSerializer.Serialize(tarifas.Select(t => new { id = t.id_tarifa, nombre = t.nombre_tarifa, minutos = t.minutos_duracion, precio = t.precio })));
+  const clientesData = @Html.Raw(JsonSerializer.Serialize(clientes.Select(c => new { id = c.id_cliente, gamertag = c.gamertag, nombre = c.nombre_completo, puntos = c.puntos_lealtad })));
+
+  // SEGURIDAD (anti-XSS): todo texto que viene de la base de datos (gamertag, nombres, productos,
+  // motivos) se escapa UNA vez aquí. Después se puede interpolar con seguridad en las plantillas HTML.
+  function esc(valor) {
+    return String(valor ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  estacionesData.forEach(function (e) {
+    e.codigoRaw = e.codigo;
+    e.codigo = esc(e.codigo);
+    e.nombre = esc(e.nombre);
+    e.especificaciones = esc(e.especificaciones);
+    e.motivoMant = esc(e.motivoMant);
+    if (e.renta) {
+      e.renta.folio = esc(e.renta.folio);
+      e.renta.gamertag = esc(e.renta.gamertag);
+      e.renta.nombreCliente = esc(e.renta.nombreCliente);
+      e.renta.tarifaNombre = esc(e.renta.tarifaNombre);
+    }
+  });
+  productosData.forEach(function (p) { p.nombre = esc(p.nombre); p.codigo = esc(p.codigo); });
+  danosData.forEach(function (d) { d.etiqueta = esc(d.etiqueta); });
+  tarifasData.forEach(function (t) { t.nombre = esc(t.nombre); });
+  clientesData.forEach(function (c) { c.gamertag = esc(c.gamertag); c.nombre = esc(c.nombre); });
+
+  let estacionActualId = @defaultStationId;
+  const carrito = new Map();
+  let metodoPagoId = 1; // 1 = Efectivo
+  let danoIncluido = null;
+  let procesandoOperacion = false;
+  let recibidoEditadoManualmente = false;
+  let incluirRentaYCerrar = true;
+
+  function getNotaStorageKey(idRenta) {
+    return `maomao_nota_renta_${idRenta}`;
+  }
+
+  function guardarNotaLocal() {
+    const eq = estacionesData.find(x => x.idEquipo === estacionActualId);
+    if (!eq || !eq.renta) return;
+    const key = getNotaStorageKey(eq.renta.idRenta);
+    if (carrito.size === 0 && !danoIncluido) {
+      localStorage.removeItem(key);
+      return;
+    }
+    const payload = {
+      items: Array.from(carrito.values()).map(i => ({ id: i.id, cantidad: i.cantidad })),
+      danoId: danoIncluido ? danoIncluido.id : null
+    };
+    localStorage.setItem(key, JSON.stringify(payload));
+  }
+
+  function cargarNotaLocal(idRenta) {
+    carrito.clear();
+    danoIncluido = null;
+    const raw = localStorage.getItem(getNotaStorageKey(idRenta));
+    if (!raw) return;
+    try {
+      const payload = JSON.parse(raw);
+      if (Array.isArray(payload.items)) {
+        payload.items.forEach(saved => {
+          const p = productosData.find(x => x.id === saved.id);
+          if (p && p.stock > 0) {
+            const cant = Math.min(saved.cantidad || 1, p.stock);
+            carrito.set(p.id, { id: p.id, nombre: p.nombre, precio: p.precio, cantidad: cant, stock: p.stock });
+          }
+        });
+      }
+      if (payload.danoId) {
+        danoIncluido = danosData.find(d => d.id === payload.danoId) || null;
+      }
+    } catch {
+      localStorage.removeItem(getNotaStorageKey(idRenta));
+    }
+  }
+
+  function limpiarNotaLocal(idRenta) {
+    localStorage.removeItem(getNotaStorageKey(idRenta));
+  }
+
+  function getAntiForgeryToken() {
+    const input = document.querySelector('#antiforgery-holder input[name="__RequestVerificationToken"]');
+    return input ? input.value : '';
+  }
+
+  function formatTimer(secs) {
+    const h = String(Math.floor(secs / 3600)).padStart(2, '0');
+    const m = String(Math.floor((secs % 3600) / 60)).padStart(2, '0');
+    const s = String(secs % 60).padStart(2, '0');
+    return `${h}:${m}:${s}`;
+  }
+
+  function seleccionarEstacion(idEquipo) {
+    estacionActualId = idEquipo;
+    sessionStorage.setItem('maomao_estacion_sel', idEquipo);
+    metodoPagoId = 1;
+    recibidoEditadoManualmente = false;
+
+    const eq = estacionesData.find(x => x.idEquipo === idEquipo);
+    if (eq && eq.renta) {
+      cargarNotaLocal(eq.renta.idRenta);
+      incluirRentaYCerrar = !eq.renta.yaPagada;
+    } else {
+      carrito.clear();
+      danoIncluido = null;
+      incluirRentaYCerrar = false;
+    }
+
+    document.querySelectorAll('.station-card').forEach(c => {
+      c.classList.remove('border-2', 'border-primary');
+      c.classList.add('border', 'border-outline');
+    });
+    const selected = document.getElementById('station-card-' + idEquipo);
+    if (selected) {
+      selected.classList.remove('border', 'border-outline');
+      selected.classList.add('border-2', 'border-primary');
+    }
+
+    renderPanelEstacion();
+  }
+
+  function renderPanelEstacion() {
+    const container = document.getElementById('panel-estacion-contenido');
+    const eq = estacionesData.find(x => x.idEquipo === estacionActualId);
+    if (!eq) return;
+
+    if (eq.estado === 'mantenimiento') {
+      container.innerHTML = `
+        <header class="border-b border-outline pb-gutter-md flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-error"></span>
+            <h2 class="font-headline text-headline-md text-on-surface">Estación: ${eq.codigo}</h2>
+          </div>
+          <span class="px-gutter-sm py-0.5 rounded-full bg-error-container border border-error font-mono text-mono-sm text-on-error-container">MANTENIMIENTO</span>
+        </header>
+        <div class="bg-surface-container border border-outline rounded p-gutter-md flex flex-col gap-2">
+          <span class="font-body text-label-sm text-on-surface-variant">Motivo del bloqueo</span>
+          <p class="font-body text-body-md text-on-surface">${eq.motivoMant}</p>
+        </div>
+        <a href="/SoporteAdmin" class="w-full py-gutter-md rounded bg-surface-container border border-outline hover:border-primary text-center font-body text-label-lg text-on-surface">
+          Gestionar en Soporte Técnico
+        </a>
+      `;
+      return;
+    }
+
+    if (!eq.renta) {
+      const clientesOpts = clientesData.map(c =>
+        `<option value="${c.id}">@@${c.gamertag} — ${c.nombre} (${c.puntos} pts)</option>`
+      ).join('');
+      const tarifasOpts = tarifasData.map(t =>
+        `<option value="${t.id}">${t.nombre} (${t.minutos} min) — $${t.precio.toFixed(2)} MXN</option>`
+      ).join('');
+
+      container.innerHTML = `
+        <header class="border-b border-outline pb-gutter-md flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-accent"></span>
+            <h2 class="font-headline text-headline-md text-on-surface">Estación: ${eq.codigo}</h2>
+          </div>
+          <span class="px-gutter-sm py-0.5 rounded-full bg-accent text-on-accent font-mono text-mono-sm font-bold">DISPONIBLE</span>
+        </header>
+        <p class="font-body text-body-sm text-on-surface-variant">${eq.especificaciones}</p>
+        <form action="/Operacion/IniciarRenta" method="post" onsubmit="return bloquearDobleSubmit(this)" class="flex flex-col gap-gutter-md">
+          <input type="hidden" name="__RequestVerificationToken" value="${getAntiForgeryToken()}" />
+          <input type="hidden" name="id_equipo" value="${eq.idEquipo}" />
+          <label class="flex flex-col gap-1">
+            <span class="font-body text-label-sm text-on-surface-variant">Jugador / Cliente (LFPDPPP)</span>
+            <select name="id_cliente" required class="w-full rounded bg-background border border-outline px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-primary">
+              ${clientesOpts}
+            </select>
+          </label>
+          <label class="flex flex-col gap-1">
+            <span class="font-body text-label-sm text-on-surface-variant">Tarifa de Tiempo</span>
+            <select name="id_tarifa" required class="w-full rounded bg-background border border-outline px-gutter-md py-gutter-sm font-mono text-mono-md text-on-surface focus:border-primary">
+              ${tarifasOpts}
+            </select>
+          </label>
+          <button type="submit" class="w-full py-gutter-md rounded bg-accent text-on-accent font-headline text-label-lg font-bold tracking-wide hover:opacity-90">
+            + INICIAR RENTA
+          </button>
+          <p class="font-body text-body-sm text-on-surface-variant text-center">Validación de disponibilidad en servidor</p>
+        </form>
+      `;
+      return;
+    }
+
+    // Estación OCUPADA o PAUSADA: Consola única de operación y cobro
+    const r = eq.renta;
+    const danoCliente = danosData.find(d => d.idCliente === r.idCliente || d.idEquipo === eq.idEquipo);
+    const badgeEstado = r.esPausada
+      ? `<span class="px-gutter-sm py-0.5 rounded-full bg-surface-container border border-outline font-mono text-mono-sm text-on-surface-variant">Pausada</span>`
+      : (r.segundosRestantes <= 300
+          ? `<span class="px-gutter-sm py-0.5 rounded-full bg-warning-container border border-warning font-mono text-mono-sm text-on-warning-container">Por vencer (${formatTimer(r.segundosRestantes)})</span>`
+          : `<span class="px-gutter-sm py-0.5 rounded-full bg-primary-container border border-primary font-mono text-mono-sm text-on-primary-container">Activa (${formatTimer(r.segundosRestantes)})</span>`);
+
+    const etiquetaPagoTiempo = r.yaPagada
+      ? `<span class="text-accent font-medium">Tiempo ya liquidado</span>`
+      : `Tiempo pendiente (Pago único)`;
+
+    const danoBanner = (!danoIncluido && danoCliente)
+      ? `<button type="button" onclick="incluirDano(${danoCliente.id})" class="w-full text-left px-gutter-md py-gutter-xs rounded bg-error-container border border-error text-on-error-container font-body text-body-sm flex items-center justify-between">
+           <span>Cargo por daño pendiente: ${danoCliente.etiqueta}</span>
+           <span class="font-mono font-bold">+$${danoCliente.monto.toFixed(2)}</span>
+         </button>`
+      : '';
+
+    const tarifasExtraOpts = tarifasData.map(t =>
+      `<option value="${t.id}">+${t.minutos}m ($${t.precio.toFixed(0)})</option>`
+    ).join('');
+
+    container.innerHTML = `
+      <header class="border-b border-outline pb-gutter-md flex flex-col gap-1.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-primary"></span>
+            <h2 class="font-headline text-headline-md text-on-surface">Estación: ${eq.codigo}</h2>
+          </div>
+          ${badgeEstado}
+        </div>
+        <p class="font-body text-body-md text-on-surface-variant">@@${r.gamertag} · ${etiquetaPagoTiempo}</p>
+      </header>
+
+      <!-- 3 acciones rápidas sin recargar -->
+      <div class="grid grid-cols-3 gap-gutter-xs">
+        <button type="button" onclick="pausarEstacionJson(${r.idRenta})" class="py-2 px-2 rounded bg-background border border-outline hover:border-primary text-on-surface font-body text-label-md flex items-center justify-center gap-1">
+          <span class="material-symbols-outlined text-body-md">${r.esPausada ? 'play_arrow' : 'pause'}</span>
+          <span>${r.esPausada ? 'Reanudar' : 'Pausar'}</span>
+        </button>
+        <button type="button" onclick="toggleSelectorTiempo()" class="py-2 px-2 rounded bg-background border border-outline hover:border-primary text-on-surface font-body text-label-md flex items-center justify-center gap-1">
+          <span class="material-symbols-outlined text-body-md">more_time</span>
+          <span>+Tiempo</span>
+        </button>
+        <button type="button" onclick="liberarEstacionJson(${r.idRenta})" class="py-2 px-2 rounded bg-background border border-outline hover:border-error hover:text-error text-on-surface font-body text-label-md flex items-center justify-center gap-1">
+          <span class="material-symbols-outlined text-body-md">lock_open</span>
+          <span>Liberar</span>
+        </button>
+      </div>
+
+      <!-- Popover inline para elegir extensión -->
+      <div id="selector-tiempo-extra" class="hidden flex items-center gap-2 bg-surface-container border border-outline rounded p-gutter-sm">
+        <select id="select-tarifa-extra" class="flex-1 rounded bg-background border border-outline px-2 py-1 font-mono text-mono-sm text-on-surface">
+          ${tarifasExtraOpts}
+        </select>
+        <button type="button" onclick="extenderEstacionJson(${r.idRenta})" class="px-3 py-1 rounded bg-primary text-on-primary font-body text-label-sm font-bold">Aplicar</button>
+      </div>
+
+      ${danoBanner}
+
+      <!-- Buscador compacto de snacks sin recarga -->
+      <div class="relative">
+        <span class="material-symbols-outlined absolute left-3 top-2.5 text-on-surface-variant text-body-lg">qr_code_scanner</span>
+        <input id="input-snack-search"
+               type="search"
+               placeholder="+ Agregar snack o escanear..."
+               oninput="filtrarSnacks(this.value)"
+               onkeydown="if(event.key==='Enter'){event.preventDefault();agregarPrimerSnackCoincidente();}"
+               class="w-full rounded bg-background border border-outline pl-10 pr-3 py-2 font-body text-body-md text-on-surface placeholder-on-surface-variant focus:border-primary focus:outline-none" />
+        <div id="snacks-dropdown" class="hidden absolute left-0 right-0 mt-1 max-h-48 overflow-y-auto bg-surface-container border border-outline rounded z-20 divide-y divide-outline"></div>
+      </div>
+
+      <!-- Resumen minimalista de cobro -->
+      <div class="bg-background border border-outline rounded p-gutter-md flex flex-col gap-2.5">
+        <label class="flex items-center justify-between gap-2 pb-2 border-b border-outline cursor-pointer select-none">
+          <span class="font-body text-body-sm text-on-surface">Cobrar tiempo y cerrar estación</span>
+          <input type="checkbox"
+                 id="chk-cerrar-renta"
+                 ${incluirRentaYCerrar ? 'checked' : ''}
+                 ${r.yaPagada ? 'disabled' : ''}
+                 onchange="incluirRentaYCerrar = this.checked; recibidoEditadoManualmente = false; recalcularPanelCobro();"
+                 class="rounded bg-surface-container border-outline-strong text-accent focus:ring-primary" />
+        </label>
+        <div id="panel-renta-line" class="flex items-center justify-between font-body text-body-md ${!incluirRentaYCerrar || r.yaPagada ? 'opacity-50' : ''}">
+          <span class="text-on-surface-variant">Renta (${eq.codigo} · ${r.minutosContratados}m)</span>
+          <span class="font-mono text-mono-md ${!incluirRentaYCerrar || r.yaPagada ? 'line-through text-on-surface-variant' : 'text-on-surface'}">$${r.montoTiempo.toFixed(2)} MXN</span>
+        </div>
+        <div id="panel-dano-line" class="hidden flex items-center justify-between font-body text-body-md text-error">
+          <span id="panel-dano-label">Daño</span>
+          <span id="panel-dano-precio" class="font-mono text-mono-md">$0.00 MXN</span>
+        </div>
+        <div id="panel-snacks-list" class="flex flex-col gap-2"></div>
+        <div class="border-t border-outline pt-2 mt-1 flex items-baseline justify-between">
+          <span class="font-headline text-headline-sm text-on-surface">Total Neto:</span>
+          <span id="panel-total-neto" class="font-mono text-mono-xl text-accent font-bold tabular-nums">$0.00 MXN</span>
+        </div>
+      </div>
+
+      <!-- Método de pago y validación estricta -->
+      <div class="flex flex-col gap-gutter-sm">
+        <div class="grid grid-cols-3 gap-2" id="panel-metodos-pago">
+          <button type="button" onclick="cambiarMetodoPago(1)" data-mp="1" class="btn-mp py-2 rounded font-body text-label-md border border-primary bg-primary-container text-on-surface font-bold">Efectivo</button>
+          <button type="button" onclick="cambiarMetodoPago(2)" data-mp="2" class="btn-mp py-2 rounded font-body text-label-md border border-outline bg-background text-on-surface-variant">Tarjeta</button>
+          <button type="button" onclick="cambiarMetodoPago(4)" data-mp="4" class="btn-mp py-2 rounded font-body text-label-md border border-outline bg-background text-on-surface-variant">SPEI</button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <label class="flex flex-col gap-1">
+            <span class="font-mono text-mono-sm text-on-surface-variant uppercase">Recibido (MXN)</span>
+            <input id="panel-monto-recibido" type="number" step="0.01" min="0" oninput="recibidoEditadoManualmente=true;recalcularPanelCobro();"
+                   class="w-full rounded bg-background border border-outline px-3 py-2 font-mono text-mono-md text-on-surface focus:border-primary focus:outline-none" />
+          </label>
+          <div class="flex flex-col gap-1">
+            <span class="font-mono text-mono-sm text-on-surface-variant uppercase">Cambio</span>
+            <div id="panel-cambio" class="px-3 py-2 rounded bg-background border border-outline font-mono text-mono-md text-accent font-bold tabular-nums">$0.00 MXN</div>
+          </div>
+        </div>
+
+        <div id="panel-alerta-pago" class="hidden px-3 py-2 rounded bg-error-container border border-error font-body text-body-sm text-on-error-container"></div>
+      </div>
+
+      <!-- Cierre seguro atómico -->
+      <div class="flex flex-col gap-2 pt-2 border-t border-outline">
+        <button id="btn-cobrar-unificado"
+                type="button"
+                onclick="cobrarYCerrarTicket()"
+                class="w-full py-3.5 px-4 rounded bg-accent text-on-accent font-headline text-label-lg font-bold tracking-wide hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2">
+          <span class="material-symbols-outlined text-body-lg">verified</span>
+          <span>COBRAR Y CERRAR TICKET</span>
+        </button>
+        <div class="flex items-center justify-center gap-1.5 text-on-surface-variant">
+          <span class="material-symbols-outlined text-body-sm">lock</span>
+          <span class="font-body text-body-sm">Transacción atómica · Bloqueo anti-doble cobro</span>
+        </div>
+      </div>
+    `;
+
+    // Prellenar recibido con el total inicial
+    const totalInicial = (r.yaPagada ? 0 : r.montoTiempo);
+    document.getElementById('panel-monto-recibido').value = totalInicial.toFixed(2);
+    renderCarritoPanel();
+  }
+
+  function filtrarSnacks(term) {
+    const dropdown = document.getElementById('snacks-dropdown');
+    const q = (term || '').trim().toLowerCase();
+    if (!q) {
+      dropdown.classList.add('hidden');
+      dropdown.innerHTML = '';
+      return;
+    }
+
+    const matches = productosData
+      .filter(p => p.stock > 0 && (p.nombre.toLowerCase().includes(q) || p.codigo.toLowerCase().includes(q)))
+      .slice(0, 6);
+
+    if (matches.length === 0) {
+      dropdown.innerHTML = `<div class="px-3 py-2 font-body text-body-sm text-on-surface-variant">Sin coincidencias con stock</div>`;
+      dropdown.classList.remove('hidden');
+      return;
+    }
+
+    dropdown.innerHTML = matches.map(p => `
+      <button type="button" onclick="agregarSnack(${p.id})" class="w-full px-3 py-2 text-left hover:bg-surface flex items-center justify-between gap-2">
+        <span class="font-body text-body-sm text-on-surface truncate">${p.nombre}</span>
+        <span class="font-mono text-mono-sm text-accent shrink-0">$${p.precio.toFixed(2)} (${p.stock})</span>
+      </button>
+    `).join('');
+    dropdown.classList.remove('hidden');
+  }
+
+  function agregarPrimerSnackCoincidente() {
+    const input = document.getElementById('input-snack-search');
+    const q = (input?.value || '').trim().toLowerCase();
+    if (!q) return;
+    const exacto = productosData.find(p => p.stock > 0 && p.codigo.toLowerCase() === q)
+      || productosData.find(p => p.stock > 0 && (p.nombre.toLowerCase().includes(q) || p.codigo.toLowerCase().includes(q)));
+    if (exacto) {
+      agregarSnack(exacto.id);
+    }
+  }
+
+  function agregarSnack(prodId) {
+    const p = productosData.find(x => x.id === prodId);
+    if (!p) return;
+    const item = carrito.get(prodId) || { id: p.id, nombre: p.nombre, precio: p.precio, cantidad: 0, stock: p.stock };
+    if (item.cantidad >= p.stock) return;
+    item.cantidad++;
+    carrito.set(prodId, item);
+    guardarNotaLocal();
+
+    const input = document.getElementById('input-snack-search');
+    if (input) input.value = '';
+    const dropdown = document.getElementById('snacks-dropdown');
+    if (dropdown) dropdown.classList.add('hidden');
+
+    renderCarritoPanel();
+  }
+
+  function cambiarCantSnack(prodId, delta) {
+    const item = carrito.get(prodId);
+    if (!item) return;
+    item.cantidad += delta;
+    if (item.cantidad <= 0) carrito.delete(prodId);
+    else if (item.cantidad > item.stock) item.cantidad = item.stock;
+    guardarNotaLocal();
+    renderCarritoPanel();
+  }
+
+  function incluirDano(idDano) {
+    danoIncluido = danosData.find(d => d.id === idDano) || null;
+    guardarNotaLocal();
+    renderPanelEstacion();
+  }
+
+  function renderCarritoPanel() {
+    const list = document.getElementById('panel-snacks-list');
+    if (!list) return;
+    list.innerHTML = '';
+
+    carrito.forEach(item => {
+      const row = document.createElement('div');
+      row.className = 'flex items-center justify-between font-body text-body-md';
+      row.innerHTML = `
+        <div class="flex items-center gap-2 truncate">
+          <button type="button" onclick="cambiarCantSnack(${item.id}, -1)" class="w-5 h-5 rounded bg-surface-container border border-outline font-mono text-mono-sm text-on-surface">-</button>
+          <span class="font-mono text-mono-sm text-on-surface">${item.cantidad}x</span>
+          <span class="text-on-surface-variant truncate">${item.nombre}</span>
+          <button type="button" onclick="cambiarCantSnack(${item.id}, 1)" class="w-5 h-5 rounded bg-surface-container border border-outline font-mono text-mono-sm text-on-surface">+</button>
+        </div>
+        <span class="font-mono text-mono-md text-on-surface shrink-0">$${(item.precio * item.cantidad).toFixed(2)} MXN</span>
+      `;
+      list.appendChild(row);
+    });
+
+    const danoLine = document.getElementById('panel-dano-line');
+    if (danoLine) {
+      if (danoIncluido) {
+        document.getElementById('panel-dano-label').innerHTML = `Daño: ${danoIncluido.etiqueta}`;
+        document.getElementById('panel-dano-precio').textContent = `$${danoIncluido.monto.toFixed(2)} MXN`;
+        danoLine.classList.remove('hidden');
+      } else {
+        danoLine.classList.add('hidden');
+      }
+    }
+
+    recalcularPanelCobro();
+  }
+
+  function cambiarMetodoPago(id) {
+    metodoPagoId = id;
+    document.querySelectorAll('.btn-mp').forEach(b => {
+      const activo = parseInt(b.dataset.mp, 10) === id;
+      b.className = activo
+        ? 'btn-mp py-2 rounded font-body text-label-md border border-primary bg-primary-container text-on-surface font-bold'
+        : 'btn-mp py-2 rounded font-body text-label-md border border-outline bg-background text-on-surface-variant';
+    });
+    recalcularPanelCobro();
+  }
+
+  function recalcularPanelCobro() {
+    const eq = estacionesData.find(x => x.idEquipo === estacionActualId);
+    if (!eq || !eq.renta) return;
+
+    const rentaLine = document.getElementById('panel-renta-line');
+    if (rentaLine) {
+      const cobrarRentaAhora = incluirRentaYCerrar && !eq.renta.yaPagada;
+      rentaLine.classList.toggle('opacity-50', !cobrarRentaAhora);
+      const precioSpan = rentaLine.querySelector('span:last-child');
+      if (precioSpan) {
+        precioSpan.classList.toggle('line-through', !cobrarRentaAhora);
+      }
+    }
+
+    const tiempo = (incluirRentaYCerrar && !eq.renta.yaPagada) ? eq.renta.montoTiempo : 0;
+    const dano = danoIncluido ? danoIncluido.monto : 0;
+    let snacks = 0;
+    carrito.forEach(i => snacks += i.precio * i.cantidad);
+
+    const totalNeto = tiempo + dano + snacks;
+    const inputRecibido = document.getElementById('panel-monto-recibido');
+    if (inputRecibido && !recibidoEditadoManualmente) {
+      inputRecibido.value = totalNeto.toFixed(2);
+    }
+    const recibido = parseFloat(inputRecibido?.value || '0') || 0;
+    const cambio = Math.max(0, recibido - totalNeto);
+
+    document.getElementById('panel-total-neto').textContent = `$${totalNeto.toFixed(2)} MXN`;
+    document.getElementById('panel-cambio').textContent = `$${cambio.toFixed(2)} MXN`;
+
+    const alerta = document.getElementById('panel-alerta-pago');
+    const btnCobrar = document.getElementById('btn-cobrar-unificado');
+
+    if (totalNeto <= 0) {
+      alerta.textContent = 'Agrega al menos un snack o concepto pendiente para cobrar.';
+      alerta.classList.remove('hidden');
+      btnCobrar.disabled = true;
+    } else if (metodoPagoId === 1 && recibido < totalNeto) {
+      const faltante = totalNeto - recibido;
+      alerta.textContent = `Monto insuficiente en efectivo: faltan $${faltante.toFixed(2)} MXN — cobro bloqueado.`;
+      alerta.classList.remove('hidden');
+      btnCobrar.disabled = true;
+    } else {
+      alerta.classList.add('hidden');
+      btnCobrar.disabled = procesandoOperacion;
+    }
+  }
+
+  function toggleSelectorTiempo() {
+    const el = document.getElementById('selector-tiempo-extra');
+    if (el) el.classList.toggle('hidden');
+  }
+
+  async function pausarEstacionJson(idRenta) {
+    if (procesandoOperacion) return;
+    procesandoOperacion = true;
+    try {
+      const fd = new FormData();
+      fd.append('__RequestVerificationToken', getAntiForgeryToken());
+      fd.append('id_renta', idRenta);
+      const res = await fetch('/Operacion/PausarRentaJson', { method: 'POST', body: fd });
+      if (res.ok) location.reload();
+      else alert('No se pudo actualizar el estado de la sesión.');
+    } finally {
+      procesandoOperacion = false;
+    }
+  }
+
+  async function extenderEstacionJson(idRenta) {
+    if (procesandoOperacion) return;
+    procesandoOperacion = true;
+    try {
+      const idTarifa = document.getElementById('select-tarifa-extra')?.value || '';
+      const fd = new FormData();
+      fd.append('__RequestVerificationToken', getAntiForgeryToken());
+      fd.append('id_renta', idRenta);
+      if (idTarifa) fd.append('id_tarifa_extra', idTarifa);
+      const res = await fetch('/Operacion/ExtenderRentaJson', { method: 'POST', body: fd });
+      if (res.ok) location.reload();
+      else alert('No se pudo extender el tiempo de la sesión.');
+    } finally {
+      procesandoOperacion = false;
+    }
+  }
+
+  async function liberarEstacionJson(idRenta) {
+    if (procesandoOperacion) return;
+    const eqLiberar = estacionesData.find(x => x.renta && x.renta.idRenta === idRenta);
+    const codigo = eqLiberar ? eqLiberar.codigoRaw : 'seleccionada';
+    if (!confirm(`¿Finalizar la sesión y liberar la estación ${codigo} sin pasar por caja ahora?`)) return;
+    procesandoOperacion = true;
+    try {
+      const fd = new FormData();
+      fd.append('__RequestVerificationToken', getAntiForgeryToken());
+      fd.append('id_renta', idRenta);
+      const res = await fetch('/Operacion/FinalizarRentaJson', { method: 'POST', body: fd });
+      if (res.ok) location.reload();
+      else alert('No se pudo liberar la estación.');
+    } finally {
+      procesandoOperacion = false;
+    }
+  }
+
+  async function cobrarYCerrarTicket() {
+    if (procesandoOperacion) return;
+    const eq = estacionesData.find(x => x.idEquipo === estacionActualId);
+    if (!eq || !eq.renta) return;
+
+    const btn = document.getElementById('btn-cobrar-unificado');
+    const alerta = document.getElementById('panel-alerta-pago');
+    procesandoOperacion = true;
+    btn.disabled = true;
+    btn.innerHTML = `<span class="material-symbols-outlined text-body-lg animate-spin">refresh</span><span>PROCESANDO TRANSACCIÓN...</span>`;
+
+    try {
+      const fd = new FormData();
+      fd.append('__RequestVerificationToken', getAntiForgeryToken());
+      fd.append('id_cliente', eq.renta.idCliente);
+      if (incluirRentaYCerrar && !eq.renta.yaPagada) {
+        fd.append('id_renta', eq.renta.idRenta);
+        fd.append('cerrar_renta', 'true');
+      } else {
+        fd.append('cerrar_renta', 'false');
+      }
+      if (danoIncluido) {
+        fd.append('id_reporte_dano', danoIncluido.id);
+      }
+      fd.append('id_metodo_pago', metodoPagoId);
+      fd.append('total_descuento', '0');
+      fd.append('monto_recibido', document.getElementById('panel-monto-recibido')?.value || '0');
+
+      carrito.forEach(item => {
+        fd.append('productoIds', item.id);
+        fd.append('cantidades', item.cantidad);
+      });
+
+      const res = await fetch('/Pos/ProcesarVentaJson', { method: 'POST', body: fd });
+      const data = await res.json();
+
+      if (!res.ok || !data.ok) {
+        alerta.textContent = data.message || 'Error al procesar el cobro.';
+        alerta.classList.remove('hidden');
+        procesandoOperacion = false;
+        btn.disabled = false;
+        btn.innerHTML = `<span class="material-symbols-outlined text-body-lg">verified</span><span>COBRAR Y CERRAR TICKET</span>`;
+        return;
+      }
+
+      limpiarNotaLocal(eq.renta.idRenta);
+      btn.innerHTML = `<span class="material-symbols-outlined text-body-lg">check_circle</span><span>TICKET ${data.folio} CERRADO</span>`;
+      setTimeout(() => location.reload(), 650);
+    } catch {
+      alerta.textContent = 'Error de comunicación con el servidor.';
+      alerta.classList.remove('hidden');
+      procesandoOperacion = false;
+      btn.disabled = false;
+      btn.innerHTML = `<span class="material-symbols-outlined text-body-lg">verified</span><span>COBRAR Y CERRAR TICKET</span>`;
+    }
+  }
+
+  function bloquearDobleSubmit(form) {
+    const btn = form.querySelector('button[type="submit"]');
+    if (btn) {
+      if (btn.disabled) return false;
+      btn.disabled = true;
+      btn.textContent = 'PROCESANDO...';
+    }
+    return true;
+  }
+
+  // Cronómetros en vivo cada 1s sin recargar
+  setInterval(function () {
+    const timers = document.querySelectorAll('.station-timer');
+    let porVencerTotal = 0;
+
+    timers.forEach(function (el) {
+      if (el.dataset.paused === 'true') return;
+
+      let remaining = parseInt(el.dataset.remaining || '0', 10);
+      if (remaining > 0) {
+        remaining--;
+        el.dataset.remaining = remaining;
+      }
+
+      const formatted = formatTimer(remaining);
+      el.textContent = formatted;
+
+      const stationId = el.dataset.stationId;
+      const dot = document.getElementById('station-dot-' + stationId);
+      const status = document.getElementById('station-status-' + stationId);
+      const wrap = document.getElementById('station-status-wrap-' + stationId);
+
+      if (remaining <= 300) {
+        porVencerTotal++;
+        el.classList.remove('text-on-surface');
+        el.classList.add('text-warning', 'font-bold');
+        if (dot) dot.className = 'w-2 h-2 rounded-full bg-warning animate-pulse inline-block';
+        if (wrap) {
+          wrap.classList.remove('text-on-surface-variant');
+          wrap.classList.add('text-warning');
+        }
+        if (status) status.textContent = remaining === 0 ? 'Agotado' : 'Por vencer';
+      }
+    });
+
+    const badge = document.getElementById('badge-por-vencer');
+    if (badge) badge.textContent = porVencerTotal;
+  }, 1000);
+
+  const selGuardada = parseInt(sessionStorage.getItem('maomao_estacion_sel') || '', 10);
+  if (estacionesData.some(x => x.idEquipo === selGuardada)) estacionActualId = selGuardada;
+  seleccionarEstacion(estacionActualId);
+</script>
+}

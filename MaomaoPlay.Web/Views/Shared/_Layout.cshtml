@@ -1,0 +1,385 @@
+﻿@inject MaomaoPlay.Web.Data.DatabaseProviderState DbState
+@{
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+    var nombreCompleto = User.FindFirst("nombre_completo")?.Value ?? User.Identity?.Name ?? "Empleado";
+    var rolUsuario = User.FindFirst(ClaimTypes.Role)?.Value ?? "Cajero de Mostrador";
+    bool esAdmin = User.IsInRole("Administrador General");
+    bool esCajero = User.IsInRole("Cajero de Mostrador");
+    bool esTecnico = User.IsInRole("Técnico de Soporte");
+
+    var crudCatalogos = new (string Controller, string Label, string Icon, string TableName, bool SoloAdminOTecnico)[]
+    {
+        ("Equipos", "Equipos (16 Estaciones)", "desktop_windows", "tbl_equipos", false),
+        ("Juegos", "Juegos", "sports_esports", "tbl_juegos", false),
+        ("TarifasTiempo", "Tarifas de Tiempo", "payments", "tbl_tarifas_tiempo", false),
+        ("Productos", "Productos Cafetería", "inventory_2", "tbl_productos", false),
+        ("Clientes", "Clientes (LFPDPPP)", "group", "tbl_clientes", false),
+        ("RentasTiempo", "Rentas de Tiempo", "timer", "tbl_rentas_tiempo", false),
+        ("Ventas", "Ventas Mostrador", "receipt_long", "tbl_ventas", false),
+        ("DetalleVenta", "Detalle de Venta", "list_alt", "tbl_detalle_venta", false),
+        ("Pagos", "Pagos y Vouchers", "credit_card", "tbl_pagos", false),
+        ("Mantenimiento", "Mantenimiento", "build", "tbl_mantenimiento", false),
+        ("ReportesDanos", "Reportes de Daños", "report_problem", "tbl_reportes_danos", false),
+        ("EquipoJuegos", "Equipo - Juegos (N:M)", "extension", "tbl_equipo_juegos", false),
+        ("CatTiposEquipo", "Cat. Tipos de Equipo", "category", "tbl_cat_tipos_equipo", false),
+        ("CatEstatusEquipo", "Cat. Estatus Equipo", "toggle_on", "tbl_cat_estatus_equipo", false),
+        ("CatCategoriasJuego", "Cat. Categorías Juego", "bookmarks", "tbl_cat_categorias_juego", false),
+        ("CatEstatusRenta", "Cat. Estatus Renta", "schedule", "tbl_cat_estatus_renta", false),
+        ("CatMetodosPago", "Cat. Métodos de Pago", "account_balance_wallet", "tbl_cat_metodos_pago", false),
+        ("Roles", "Roles RBAC", "badge", "tbl_roles", true),
+        ("Permisos", "Permisos RBAC", "key", "tbl_permisos", true),
+        ("RolPermisos", "Rol - Permisos (N:M)", "admin_panel_settings", "tbl_rol_permisos", true),
+        ("UsuariosEmpleados", "Usuarios Empleados", "manage_accounts", "tbl_usuarios_empleados", true),
+        ("BitacoraAccesos", "Bitácora de Accesos", "policy", "tbl_bitacora_accesos", true)
+    };
+
+    bool enCatalogoCrud = crudCatalogos.Any(c =>
+        string.Equals(c.Controller, currentController, StringComparison.OrdinalIgnoreCase) &&
+        !string.Equals(c.Controller, "Clientes", StringComparison.OrdinalIgnoreCase));
+}
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>@(ViewData["Title"] ?? "Control Operativo") — Maomao Play Gaming Center</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">
+    globalThis.tailwind = globalThis.tailwind || {};
+    globalThis.tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            'obsidian-black': '#000000',
+            'dark-carbon': '#121216',
+            'carbon-elevated': '#18181F',
+            'subtle-border': '#27272A',
+            'electric-violet': '#7D39EB',
+            'cyber-lime': '#C6FF33',
+            'warning-amber': '#F59E0B',
+            'crimson-red': '#EF4444',
+            'pure-white': '#FFFFFF',
+            'muted-gray': '#9CA3AF',
+            'background': '#000000',
+            'on-background': '#FFFFFF',
+            'surface': '#121216',
+            'on-surface': '#FFFFFF',
+            'surface-container': '#18181F',
+            'on-surface-variant': '#9CA3AF',
+            'outline': '#27272A',
+            'outline-strong': '#3F3F46',
+            'primary': '#7D39EB',
+            'on-primary': '#FFFFFF',
+            'primary-container': '#2A154D',
+            'on-primary-container': '#E9D8FD',
+            'accent': '#C6FF33',
+            'on-accent': '#000000',
+            'warning': '#F59E0B',
+            'on-warning': '#000000',
+            'warning-container': '#2D1E04',
+            'on-warning-container': '#FCD34D',
+            'error': '#EF4444',
+            'on-error': '#000000',
+            'error-container': '#2D0B0B',
+            'on-error-container': '#FCA5A5',
+          },
+          borderRadius: {
+            'sm': '4px',
+            'DEFAULT': '8px',
+            'md': '12px',
+            'lg': '16px',
+            'full': '9999px',
+          },
+          spacing: {
+            'gutter-xs': '4px',
+            'gutter-sm': '8px',
+            'gutter-md': '12px',
+            'gutter-lg': '16px',
+            'gutter-xl': '24px',
+            'section': '32px',
+            'page-margin': '24px',
+          },
+          fontFamily: {
+            'display': ['"Space Grotesk"', 'sans-serif'],
+            'headline': ['"Space Grotesk"', 'sans-serif'],
+            'body': ['"Ubuntu"', 'sans-serif'],
+            'label': ['"Ubuntu"', 'sans-serif'],
+            'mono': ['"Space Mono"', 'monospace'],
+          },
+          fontSize: {
+            'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+            'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+            'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+            'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+            'headline-sm': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+            'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+            'body-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+            'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+            'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0.2px', fontWeight: '700' }],
+            'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+            'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '500' }],
+            'mono-xl': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+            'mono-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+            'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+            'mono-sm': ['11px', { lineHeight: '15px', letterSpacing: '0px', fontWeight: '400' }],
+          },
+          transitionDuration: {
+            'state-change': '120ms',
+            'surface-enter': '200ms',
+          }
+        }
+      }
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Ubuntu:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
+  <link rel="stylesheet" href="~/css/maomao.css" asp-append-version="true" />
+</head>
+<body class="bg-background text-on-background font-body antialiased">
+  <div class="min-h-screen flex flex-col bg-background">
+    <!-- Top Application Bar (Minimalista 56px) -->
+    <header class="h-14 bg-surface border-b border-outline px-gutter-xl flex items-center justify-between shrink-0">
+      <a asp-controller="Operacion" asp-action="MapaEstaciones" class="flex items-center gap-gutter-md">
+        <div class="w-8 h-8 rounded-full bg-primary p-0.5 flex items-center justify-center shrink-0 overflow-hidden" style="box-shadow: 0 0 14px rgba(125, 57, 235, 0.5);">
+          <img src="~/img/logo_maomao.jpg" alt="Maomao Play Logo" class="w-full h-full object-cover rounded-full" />
+        </div>
+        <span class="font-headline text-headline-sm text-on-surface tracking-wider uppercase">MAOMAO PLAY</span>
+      </a>
+
+      <!-- Indicador discreto de flujo de datos -->
+      <div class="hidden lg:flex items-center gap-gutter-sm font-mono text-mono-sm text-on-surface-variant">
+        <span class="@(currentController == "Operacion" ? "text-on-surface font-bold" : "")">1. Estación</span>
+        <span class="text-outline-strong">→</span>
+        <span class="@(currentController == "Operacion" || currentController == "Pos" ? "text-on-surface font-bold" : "")">2. Cuenta</span>
+        <span class="text-outline-strong">→</span>
+        <span class="@(currentController == "Pos" ? "text-accent font-bold" : "")">3. Cobro Atómico</span>
+      </div>
+
+      <div class="flex items-center gap-gutter-md">
+        <div class="flex items-center gap-gutter-xs">
+          <span role="status" class="inline-flex items-center gap-gutter-xs px-gutter-md py-1 rounded-full bg-surface-container text-accent border border-outline">
+            <span class="w-1.5 h-1.5 rounded-full bg-accent inline-block animate-pulse"></span>
+            <span class="font-mono text-mono-sm">@(DbState.IsPostgres ? "BD: PostgreSQL" : "BD: SQL Server")</span>
+          </span>
+          @if (esAdmin)
+          {
+            <form asp-controller="SoporteAdmin" asp-action="HotSwap" method="post" class="inline">
+              @Html.AntiForgeryToken()
+              <input type="hidden" name="returnUrl" value="@Context.Request.Path@Context.Request.QueryString" />
+              <button type="submit" title="Conmutar motor de BD en caliente (Hot Swap)" class="inline-flex items-center gap-1 px-gutter-sm py-1 rounded-full bg-surface-container border border-outline text-on-surface-variant hover:border-accent hover:text-accent font-mono text-mono-sm transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-body-sm">swap_horiz</span>
+                <span>Swap</span>
+              </button>
+            </form>
+          }
+        </div>
+
+        <div class="h-4 w-px bg-outline hidden sm:block"></div>
+
+        <div class="flex items-center gap-gutter-sm">
+          <span class="hidden sm:inline font-body text-label-md text-on-surface" title="@rolUsuario">@nombreCompleto</span>
+          <a href="/Auth/CambiarPassword" title="Cambiar mi contraseña" class="inline-flex items-center px-gutter-sm py-1 rounded bg-surface-container border border-outline text-on-surface-variant hover:border-primary hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-body-md" aria-hidden="true">key</span>
+          </a>
+          <form asp-controller="Auth" asp-action="Logout" method="post" class="inline">
+            @Html.AntiForgeryToken()
+            <button type="submit" title="Cerrar Sesión" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded bg-surface-container border border-outline text-on-surface-variant hover:border-error hover:text-error transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-body-md" aria-hidden="true">logout</span>
+              <span class="font-body text-label-sm hidden md:inline">Salir</span>
+            </button>
+          </form>
+        </div>
+      </div>
+    </header>
+
+    <!-- Shell Body -->
+    <div class="flex-1 flex">
+      <!-- Left Sidebar Minimalista (RBAC-filtered) -->
+      <aside class="w-56 shrink-0 bg-surface border-r border-outline p-gutter-md flex flex-col justify-between">
+        <nav class="flex flex-col gap-gutter-md" aria-label="Navegación principal">
+          <div class="flex flex-col gap-1">
+            <span class="font-mono text-mono-sm text-on-surface-variant uppercase tracking-wider px-gutter-md mb-1">Consola</span>
+
+            <a asp-controller="Operacion" asp-action="MapaEstaciones"
+               class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded @(currentController == "Operacion" ? "bg-primary text-on-primary font-bold" : "text-on-surface-variant hover:bg-surface-container hover:text-on-surface") transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-body-lg" aria-hidden="true">sports_esports</span>
+              <span class="font-body text-label-md">Estaciones</span>
+            </a>
+
+            @if (!esTecnico)
+            {
+              <a asp-controller="Pos" asp-action="PuntoVenta"
+                 class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded @(currentController == "Pos" ? "bg-primary text-on-primary font-bold" : "text-on-surface-variant hover:bg-surface-container hover:text-on-surface") transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-body-lg" aria-hidden="true">point_of_sale</span>
+                <span class="font-body text-label-md">POS</span>
+              </a>
+
+              <a asp-controller="Clientes" asp-action="Index"
+                 class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded @(currentController == "Clientes" ? "bg-primary text-on-primary font-bold" : "text-on-surface-variant hover:bg-surface-container hover:text-on-surface") transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-body-lg" aria-hidden="true">group</span>
+                <span class="font-body text-label-md">Clientes</span>
+              </a>
+            }
+
+            <a asp-controller="SoporteAdmin" asp-action="Index"
+               class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded @(currentController == "SoporteAdmin" ? "bg-primary text-on-primary font-bold" : "text-on-surface-variant hover:bg-surface-container hover:text-on-surface") transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-body-lg" aria-hidden="true">headset_mic</span>
+              <span class="font-body text-label-md">Soporte</span>
+            </a>
+          </div>
+
+          <!-- Menú Colapsado de los 22 Catálogos CRUD -->
+          <div class="flex flex-col gap-gutter-xs border-t border-outline pt-gutter-md">
+            <button type="button"
+                    onclick="document.getElementById('crud-menu-wrapper').classList.toggle('hidden');"
+                    class="w-full flex items-center justify-between px-gutter-md py-gutter-xs rounded hover:bg-surface-container text-left text-on-surface-variant hover:text-on-surface transition-colors">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="material-symbols-outlined text-body-md" aria-hidden="true">folder_open</span>
+                <span class="font-mono text-mono-sm uppercase tracking-wider">Catálogos (22)</span>
+              </div>
+              <span class="material-symbols-outlined text-body-md" aria-hidden="true">expand_more</span>
+            </button>
+
+            <div id="crud-menu-wrapper" class="@(enCatalogoCrud ? "" : "hidden") flex flex-col gap-gutter-xs">
+              <input type="search"
+                     placeholder="Filtrar tabla..."
+                     oninput="filtrarCatalogosSidebar(this.value)"
+                     class="w-full rounded bg-background border border-outline px-gutter-sm py-1 font-mono text-mono-sm text-on-surface placeholder-on-surface-variant focus:border-primary focus:outline-none" />
+
+              <div id="crud-menu-list" class="flex flex-col gap-0.5 max-h-[360px] overflow-y-auto pr-1">
+                @foreach (var cat in crudCatalogos)
+                {
+                  if (cat.SoloAdminOTecnico && !esAdmin)
+                  {
+                    continue;
+                  }
+                  if (esTecnico && cat.Controller != "Equipos" && cat.Controller != "Mantenimiento" && cat.Controller != "ReportesDanos" && cat.Controller != "EquipoJuegos" && cat.Controller != "Juegos" && cat.Controller != "CatTiposEquipo" && cat.Controller != "CatEstatusEquipo")
+                  {
+                    continue;
+                  }
+                  bool activeCat = string.Equals(currentController, cat.Controller, StringComparison.OrdinalIgnoreCase);
+                  <a asp-controller="@cat.Controller" asp-action="Index"
+                     title="@cat.TableName"
+                     data-cat-label="@cat.Label.ToLowerInvariant() @cat.TableName.ToLowerInvariant()"
+                     class="crud-cat-item flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded @(activeCat ? "bg-primary text-on-primary font-bold" : "text-on-surface-variant hover:bg-surface-container hover:text-on-surface") transition-colors duration-state-change">
+                    <span class="material-symbols-outlined text-body-md shrink-0" aria-hidden="true">@cat.Icon</span>
+                    <span class="font-body text-body-sm truncate">@cat.Label</span>
+                  </a>
+                }
+              </div>
+            </div>
+          </div>
+        </nav>
+
+        <div class="border-t border-outline pt-gutter-md flex flex-col gap-1 px-gutter-sm">
+          <p class="font-mono text-mono-sm text-on-surface-variant">Turno Activo · @rolUsuario</p>
+          <p class="font-mono text-mono-sm text-accent">Sesión: 15m Sliding</p>
+        </div>
+      </aside>
+
+      <!-- Main Workspace -->
+      <main class="flex-1 p-gutter-xl flex flex-col gap-gutter-lg overflow-x-hidden">
+        @if (TempData["SuccessMessage"] != null)
+        {
+          <div role="status" class="bg-primary-container border border-accent rounded p-gutter-md flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-accent text-body-lg">check_circle</span>
+              <span class="font-body text-body-md text-on-surface">@TempData["SuccessMessage"]</span>
+            </div>
+            <button type="button" onclick="this.parentElement.remove()" class="text-on-surface-variant hover:text-on-surface">
+              <span class="material-symbols-outlined text-body-md">close</span>
+            </button>
+          </div>
+        }
+        @if (TempData["ErrorMessage"] != null)
+        {
+          <div role="alert" class="bg-error-container border border-error rounded p-gutter-md flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-on-error-container text-body-lg">warning</span>
+              <span class="font-body text-body-md text-on-error-container">@TempData["ErrorMessage"]</span>
+            </div>
+            <button type="button" onclick="this.parentElement.remove()" class="text-on-error-container">
+              <span class="material-symbols-outlined text-body-md">close</span>
+            </button>
+          </div>
+        }
+
+        @RenderBody()
+      </main>
+    </div>
+  </div>
+
+  <!-- Aviso de inactividad: la sesión expira a los 15 min sin actividad; se avisa a los 13 -->
+  <div id="aviso-inactividad" class="hidden fixed inset-0 z-[60] bg-black/80 flex items-center justify-center p-gutter-lg" role="alertdialog" aria-modal="true" aria-labelledby="aviso-inactividad-titulo">
+    <div class="w-full max-w-sm bg-surface border-2 border-warning rounded-md p-gutter-xl flex flex-col gap-gutter-lg">
+      <div class="flex items-center gap-gutter-sm">
+        <span class="material-symbols-outlined text-warning" aria-hidden="true">timer</span>
+        <h2 id="aviso-inactividad-titulo" class="font-headline text-headline-md text-on-surface">¿Sigues ahí?</h2>
+      </div>
+      <p class="font-body text-body-md text-on-surface-variant">
+        Por seguridad, tu sesión se cerrará en <span id="aviso-inactividad-seg" class="font-mono text-warning font-bold">120</span> segundos.
+        Pulsa el botón para continuar sin perder lo que tienes en pantalla.
+      </p>
+      <button type="button" id="btn-sigo-aqui" class="w-full py-gutter-md rounded bg-accent text-on-accent font-body text-label-lg font-bold hover:opacity-90">
+        SIGO AQUÍ
+      </button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const LIMITE_MS = 15 * 60 * 1000;
+      const AVISO_MS = 13 * 60 * 1000;
+      const modal = document.getElementById('aviso-inactividad');
+      const segEl = document.getElementById('aviso-inactividad-seg');
+      let ultimaActividad = Date.now();
+      let ultimoPing = Date.now();
+
+      function registrarActividad() {
+        if (!modal.classList.contains('hidden')) return; // dentro del aviso solo cuenta el botón
+        ultimaActividad = Date.now();
+        // Renueva la sesión en el servidor como máximo cada 5 min mientras hay actividad
+        if (Date.now() - ultimoPing > 5 * 60 * 1000) { mantenerViva(); }
+      }
+
+      function mantenerViva() {
+        ultimoPing = Date.now();
+        fetch('/Auth/KeepAlive', { credentials: 'same-origin', cache: 'no-store' }).catch(function () {});
+      }
+
+      ['mousemove', 'keydown', 'click', 'scroll', 'touchstart'].forEach(function (ev) {
+        document.addEventListener(ev, registrarActividad, { passive: true });
+      });
+
+      document.getElementById('btn-sigo-aqui').addEventListener('click', function () {
+        modal.classList.add('hidden');
+        ultimaActividad = Date.now();
+        mantenerViva();
+      });
+
+      setInterval(function () {
+        const inactivo = Date.now() - ultimaActividad;
+        if (inactivo >= LIMITE_MS) {
+          window.location.href = '/login';
+          return;
+        }
+        if (inactivo >= AVISO_MS) {
+          modal.classList.remove('hidden');
+          segEl.textContent = Math.max(0, Math.ceil((LIMITE_MS - inactivo) / 1000));
+        }
+      }, 1000);
+    })();
+
+    function filtrarCatalogosSidebar(term) {
+      const q = (term || '').trim().toLowerCase();
+      document.querySelectorAll('.crud-cat-item').forEach(el => {
+        const txt = el.dataset.catLabel || '';
+        el.classList.toggle('hidden', q !== '' && !txt.includes(q));
+      });
+    }
+  </script>
+  @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,17 @@
+﻿@{
+    ViewData["Title"] = "Error Operativo";
+}
+<section class="bg-surface border border-error rounded-md p-gutter-xl flex flex-col gap-gutter-md">
+  <div class="flex items-center gap-gutter-sm text-error">
+    <span class="material-symbols-outlined text-headline-lg">error</span>
+    <h1 class="font-headline text-headline-lg">Ocurrió un error al procesar la solicitud</h1>
+  </div>
+  <p class="font-body text-body-md text-on-surface-variant">
+    Verifica que el servicio de base de datos activo (SQL Server o PostgreSQL) esté en ejecución y que la cadena de conexión en <code class="font-mono text-accent">appsettings.json</code> tenga las credenciales correctas.
+  </p>
+  <div>
+    <a asp-controller="Operacion" asp-action="MapaEstaciones" class="inline-flex items-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-accent text-on-accent font-body text-label-lg font-bold">
+      Volver al Tablero
+    </a>
+  </div>
+</section>

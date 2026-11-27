@@ -1,0 +1,79 @@
+@model MaomaoPlay.Web.Models.IAuditableEntity
+
+<!-- Bottom Highlighted Card: Immutable Audit Panel (Electric Violet Border) -->
+<section class="bg-surface border-2 border-primary rounded-md p-gutter-xl flex flex-col gap-gutter-lg">
+  <header class="border-b border-outline pb-gutter-md flex items-center justify-between">
+    <div class="flex items-center gap-gutter-sm">
+      <span class="material-symbols-outlined text-primary text-body-lg" aria-hidden="true">lock</span>
+      <h2 class="font-headline text-headline-md text-on-surface">PANEL DE AUDITORÍA INMUTABLE (Solo Administrador — Solo Lectura)</h2>
+    </div>
+    <span class="px-gutter-sm py-gutter-xs rounded bg-primary-container text-on-primary-container font-mono text-mono-sm">READ-ONLY</span>
+  </header>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md font-mono text-mono-md">
+    <div class="bg-surface-container border border-outline rounded p-gutter-md flex items-center justify-between">
+      <span class="text-on-surface-variant">id_usuario_crea:</span>
+      <span class="text-on-surface">
+        @Model.id_usuario_crea — @(Model.UsuarioCrea?.nombre_completo ?? "Sistema / Semilla")
+        (@(Model.UsuarioCrea?.Rol?.nombre_rol ?? "Administrador General"))
+      </span>
+    </div>
+    <div class="bg-surface-container border border-outline rounded p-gutter-md flex items-center justify-between">
+      <span class="text-on-surface-variant">fecha_creacion:</span>
+      <span class="text-on-surface tabular-nums">@Model.fecha_creacion.ToString("dd/MM/yyyy HH:mm:ss") UTC</span>
+    </div>
+    <div class="bg-surface-container border border-outline rounded p-gutter-md flex items-center justify-between">
+      <span class="text-on-surface-variant">id_usuario_modifica:</span>
+      <span class="text-on-surface">
+        @if (Model.id_usuario_modifica.HasValue)
+        {
+          @($"{Model.id_usuario_modifica} — {Model.UsuarioModifica?.nombre_completo ?? "Empleado"} ({Model.UsuarioModifica?.Rol?.nombre_rol ?? "RBAC"})")
+        }
+        else
+        {
+          <span class="text-on-surface-variant">NULL (Sin modificaciones)</span>
+        }
+      </span>
+    </div>
+    <div class="bg-surface-container border border-outline rounded p-gutter-md flex items-center justify-between">
+      <span class="text-on-surface-variant">fecha_modificacion:</span>
+      <span class="text-on-surface tabular-nums">
+        @(Model.fecha_modificacion.HasValue ? Model.fecha_modificacion.Value.ToString("dd/MM/yyyy HH:mm:ss") + " UTC" : "NULL")
+      </span>
+    </div>
+    <div class="bg-surface-container border border-outline rounded p-gutter-md flex items-center justify-between">
+      <span class="text-on-surface-variant">id_usuario_elimina:</span>
+      <span class="text-on-surface-variant">
+        @if (Model.id_usuario_elimina.HasValue)
+        {
+          @($"{Model.id_usuario_elimina} — {Model.UsuarioElimina?.nombre_completo ?? "Empleado"}")
+        }
+        else
+        {
+          @("NULL (Sin baja)")
+        }
+      </span>
+    </div>
+    <div class="bg-surface-container border border-outline rounded p-gutter-md flex items-center justify-between">
+      <span class="text-on-surface-variant">fecha_eliminacion:</span>
+      <span class="text-on-surface-variant tabular-nums">
+        @(Model.fecha_eliminacion.HasValue ? Model.fecha_eliminacion.Value.ToString("dd/MM/yyyy HH:mm:ss") + " UTC" : "NULL")
+      </span>
+    </div>
+    <div class="bg-surface-container border border-outline rounded p-gutter-md flex items-center justify-between md:col-span-2">
+      <span class="text-on-surface-variant">eliminado:</span>
+      @if (Model.eliminado)
+      {
+        <span class="text-error font-bold">1 (Baja Lógica)</span>
+      }
+      else
+      {
+        <span class="text-accent font-bold">0 (Activo / Vigente)</span>
+      }
+    </div>
+  </div>
+
+  <p class="font-body text-body-sm text-on-surface-variant">
+    Sellado automáticamente por el servidor (InterceptorAuditoria). Oculto para Cajero y Técnico.
+  </p>
+</section>

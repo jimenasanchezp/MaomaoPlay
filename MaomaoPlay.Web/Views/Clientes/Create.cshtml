@@ -1,0 +1,72 @@
+@model MaomaoPlay.Web.Models.tbl_clientes
+@{
+    ViewData["Title"] = "Registrar Cliente (LFPDPPP)";
+}
+
+<nav aria-label="Breadcrumb" class="flex items-center gap-gutter-sm font-mono text-mono-sm text-on-surface-variant">
+  <a asp-action="Index" class="hover:text-accent">Clientes (tbl_clientes)</a>
+  <span>/</span>
+  <span class="text-on-surface font-bold">Alta de Cliente (LFPDPPP)</span>
+</nav>
+
+<section class="max-w-2xl bg-surface border border-outline rounded-md p-gutter-xl flex flex-col gap-gutter-lg">
+  <header class="border-b border-outline pb-gutter-md flex items-center justify-between">
+    <h1 class="font-headline text-headline-md text-on-surface">Registro de Cliente (Cumplimiento LFPDPPP)</h1>
+    <span class="px-gutter-sm py-gutter-xs rounded bg-primary-container border border-primary font-mono text-mono-sm text-on-primary-container">LFPDPPP</span>
+  </header>
+
+  <form asp-action="Create" method="post" class="flex flex-col gap-gutter-md">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="All" class="text-error font-body text-body-sm"></div>
+
+    <label class="flex flex-col gap-gutter-xs">
+      <span class="font-body text-label-md text-on-surface">Gamertag</span>
+      <input asp-for="gamertag" required maxlength="30" placeholder="@@NuevoJugador" class="w-full rounded bg-surface-container border border-outline px-gutter-md py-gutter-sm font-mono text-mono-md text-on-surface focus:border-primary focus:outline-none" />
+    </label>
+
+    <label class="flex flex-col gap-gutter-xs">
+      <span class="font-body text-label-md text-on-surface">Nombre Completo</span>
+      <input asp-for="nombre_completo" required maxlength="100" placeholder="Nombre(s) y Apellidos" class="w-full rounded bg-surface-container border border-outline px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-primary focus:outline-none" />
+    </label>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-body text-label-md text-on-surface">Teléfono</span>
+        <input asp-for="telefono" required maxlength="15" placeholder="55-0000-0000" class="w-full rounded bg-surface-container border border-outline px-gutter-md py-gutter-sm font-mono text-mono-md text-on-surface focus:border-primary focus:outline-none" />
+      </label>
+
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-body text-label-md text-on-surface">Correo Electrónico</span>
+        <input asp-for="correo_electronico" type="email" maxlength="100" placeholder="jugador@correo.mx" class="w-full rounded bg-surface-container border border-outline px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-primary focus:outline-none" />
+      </label>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-body text-label-md text-on-surface">Horas Totales Jugadas</span>
+        <input asp-for="horas_totales_jugadas" type="number" step="0.01" min="0" class="w-full rounded bg-surface-container border border-outline px-gutter-md py-gutter-sm font-mono text-mono-md text-on-surface focus:border-primary focus:outline-none" />
+      </label>
+
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-body text-label-md text-on-surface">Puntos de Lealtad</span>
+        <input asp-for="puntos_lealtad" type="number" min="0" class="w-full rounded bg-surface-container border border-outline px-gutter-md py-gutter-sm font-mono text-mono-md text-on-surface focus:border-primary focus:outline-none" />
+      </label>
+    </div>
+
+    <label class="flex items-start gap-gutter-sm bg-surface-container border border-primary rounded p-gutter-md cursor-pointer">
+      <input asp-for="acepto_aviso_privacidad" type="checkbox" required class="mt-0.5 rounded bg-background border-outline-strong text-accent focus:ring-primary" />
+      <span class="font-body text-body-sm text-on-surface text-pretty">
+        <strong>Consentimiento Expreso LFPDPPP (Obligatorio):</strong> Acepto el Aviso de Privacidad Integral para el tratamiento y resguardo de mis datos personales de identificación y contacto conforme al Art. 16 Constitucional.
+      </span>
+    </label>
+    <span asp-validation-for="acepto_aviso_privacidad" class="text-error font-body text-body-sm"></span>
+
+    <footer class="flex items-center justify-between pt-gutter-md border-t border-outline">
+      <a asp-action="Index" class="px-gutter-lg py-gutter-sm rounded bg-surface-container border border-outline text-on-surface font-body text-label-md hover:border-primary">Cancelar</a>
+      <button type="submit" class="inline-flex items-center gap-gutter-sm px-gutter-lg py-gutter-md rounded bg-accent text-on-accent font-body text-label-lg font-bold hover:opacity-90">
+        <span class="material-symbols-outlined text-body-lg">person_add</span>
+        <span>REGISTRAR CLIENTE</span>
+      </button>
+    </footer>
+  </form>
+</section>

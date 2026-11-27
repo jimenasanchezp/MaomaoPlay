@@ -1,0 +1,32 @@
+@model MaomaoPlay.Web.Models.tbl_equipos
+@{
+    ViewData["Title"] = "Baja Lógica — Equipos Físicos (16 Estaciones)";
+}
+
+<section class="max-w-xl bg-surface border-2 border-error rounded-md p-gutter-xl flex flex-col gap-gutter-lg">
+  <header class="border-b border-outline pb-gutter-md flex items-center gap-gutter-sm text-error">
+    <span class="material-symbols-outlined text-headline-md">delete_forever</span>
+    <h1 class="font-headline text-headline-md">Confirmar Baja Lógica (tbl_equipos #@Model.id_equipo)</h1>
+  </header>
+
+  <p class="font-body text-body-md text-on-surface-variant">
+    Esta operación ejecuta exclusivamente <strong>Baja Lógica</strong> (<code class="font-mono text-accent">eliminado = true</code>) sellando usuario y fecha UTC desde <code class="font-mono">InterceptorAuditoria</code>.
+  </p>
+
+  <div class="bg-surface-container border border-outline rounded p-gutter-md flex flex-col gap-gutter-xs font-mono text-mono-sm">
+    <div class="flex items-center justify-between"><span class="text-on-surface-variant">Código:</span> <span class="text-on-surface">@Model.codigo_equipo</span></div>
+    <div class="flex items-center justify-between"><span class="text-on-surface-variant">Nombre de Estación:</span> <span class="text-on-surface">@Model.nombre_equipo</span></div>
+    <div class="flex items-center justify-between"><span class="text-on-surface-variant">Tipo:</span> <span class="text-on-surface">@(Model.TipoEquipo?.nombre_tipo ?? Model.id_tipo_equipo.ToString())</span></div>
+    <div class="flex items-center justify-between"><span class="text-on-surface-variant">Estatus:</span> <span class="text-on-surface">@(Model.EstatusEquipo?.nombre_estatus ?? Model.id_estatus_equipo.ToString())</span></div>
+    <div class="flex items-center justify-between"><span class="text-on-surface-variant">Dirección IP:</span> <span class="text-on-surface">@Model.direccion_ip</span></div>
+    <div class="flex items-center justify-between"><span class="text-on-surface-variant">Dirección MAC:</span> <span class="text-on-surface">@Model.direccion_mac</span></div>
+    <div class="flex items-center justify-between"><span class="text-on-surface-variant">Especificaciones:</span> <span class="text-on-surface">@(Model.especificaciones ?? "—")</span></div>
+  </div>
+
+  <form asp-action="Delete" method="post" class="flex items-center justify-between pt-gutter-sm">
+    @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="id_equipo" />
+    <a asp-action="Index" class="px-gutter-lg py-gutter-sm rounded bg-surface-container border border-outline text-on-surface font-body text-label-md">Cancelar</a>
+    <button type="submit" class="px-gutter-lg py-gutter-sm rounded bg-error text-on-error font-body text-label-lg font-bold hover:opacity-90">Confirmar Baja Lógica</button>
+  </form>
+</section>

@@ -1,0 +1,64 @@
+@model MaomaoPlay.Web.Models.tbl_productos
+@{
+    ViewData["Title"] = $"Detalles del Registro #{Model.id_producto}";
+}
+
+<!-- Breadcrumb -->
+<nav aria-label="Breadcrumb" class="flex items-center gap-gutter-sm font-mono text-mono-sm text-on-surface-variant">
+  <span>Catálogos CRUD / Productos (tbl_productos) /</span>
+  <span class="text-on-surface font-bold">Detalles del Registro #@Model.id_producto</span>
+</nav>
+
+<!-- Top Dark Carbon Card: Información del Registro (Réplica exacta de 6._detalles_de_producto_y_auditor_a/code.html) -->
+<section class="bg-surface border border-outline rounded-md p-gutter-xl flex flex-col gap-gutter-lg">
+  <header class="border-b border-outline pb-gutter-md flex items-center justify-between">
+    <h1 class="font-headline text-headline-md text-on-surface">Información del Registro</h1>
+    <span class="px-gutter-md py-gutter-xs rounded-full bg-accent text-on-accent font-body text-label-sm font-bold">
+      @(Model.es_activo ? "Activo" : "Inactivo")
+    </span>
+  </header>
+
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg">
+    <div class="bg-surface-container border border-outline rounded p-gutter-md flex flex-col gap-gutter-xs">
+      <span class="font-body text-label-sm text-on-surface-variant">Código de Barras</span>
+      <span class="font-mono text-mono-md text-on-surface">@Model.codigo_barras</span>
+    </div>
+    <div class="bg-surface-container border border-outline rounded p-gutter-md flex flex-col gap-gutter-xs md:col-span-2">
+      <span class="font-body text-label-sm text-on-surface-variant">Nombre del Producto</span>
+      <span class="font-headline text-headline-sm text-on-surface">@Model.nombre_producto</span>
+    </div>
+    <div class="bg-surface-container border border-outline rounded p-gutter-md flex flex-col gap-gutter-xs">
+      <span class="font-body text-label-sm text-on-surface-variant">Precio de Venta</span>
+      <span class="font-mono text-mono-lg text-accent tabular-nums">$@Model.precio_venta.ToString("F2") MXN</span>
+    </div>
+    <div class="bg-surface-container border border-outline rounded p-gutter-md flex flex-col gap-gutter-xs">
+      <span class="font-body text-label-sm text-on-surface-variant">Costo Unitario</span>
+      <span class="font-mono text-mono-lg text-on-surface tabular-nums">$@Model.costo_unitario.ToString("F2") MXN</span>
+    </div>
+    <div class="grid grid-cols-2 gap-gutter-md">
+      <div class="bg-surface-container border border-outline rounded p-gutter-md flex flex-col gap-gutter-xs">
+        <span class="font-body text-label-sm text-on-surface-variant">Stock Actual</span>
+        <span class="font-mono text-mono-md text-on-surface tabular-nums">@Model.stock_actual piezas</span>
+      </div>
+      <div class="bg-surface-container border border-outline rounded p-gutter-md flex flex-col gap-gutter-xs">
+        <span class="font-body text-label-sm text-on-surface-variant">Stock Mínimo</span>
+        <span class="font-mono text-mono-md text-on-surface tabular-nums">@Model.stock_minimo piezas</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Bottom Highlighted Card: Immutable Audit Panel (Electric Violet Border) -->
+<partial name="_PanelAuditoriaInmutable" model="Model" />
+
+<!-- Bottom Action Buttons -->
+<footer class="flex items-center justify-between pt-gutter-sm">
+  <a asp-action="Index" class="inline-flex items-center gap-gutter-sm px-gutter-lg py-gutter-md rounded bg-surface-container border border-outline text-on-surface hover:border-primary">
+    <span class="material-symbols-outlined text-body-lg" aria-hidden="true">arrow_back</span>
+    <span class="font-body text-label-lg">Volver al listado (Index)</span>
+  </a>
+  <a asp-action="Edit" asp-route-id="@Model.id_producto" class="inline-flex items-center gap-gutter-sm px-gutter-lg py-gutter-md rounded bg-accent text-on-accent font-bold hover:opacity-90">
+    <span class="material-symbols-outlined text-body-lg" aria-hidden="true">edit</span>
+    <span class="font-body text-label-lg">Editar registro (Edit)</span>
+  </a>
+</footer>

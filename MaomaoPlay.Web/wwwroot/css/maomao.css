@@ -1,0 +1,68 @@
+/* ============================================================================
+   MAOMAO PLAY GAMING CENTER — SISTEMA DE DISEÑO TACTICAL DARK (WCAG 2.1 AA)
+   Paleta: #000000 (Obsidian Black), #121216 (Dark Carbon), #18181F (Elevated),
+           #27272A (Outline), #7D39EB (Electric Violet), #C6FF33 (Cyber Lime),
+           #F59E0B (Warning Amber), #EF4444 (Crimson Red), #FFFFFF (Pure White)
+   ============================================================================ */
+
+:root {
+  --obsidian-black: #000000;
+  --dark-carbon: #121216;
+  --carbon-elevated: #18181F;
+  --subtle-border: #27272A;
+  --electric-violet: #7D39EB;
+  --cyber-lime: #C6FF33;
+  --warning-amber: #F59E0B;
+  --crimson-red: #EF4444;
+  --pure-white: #FFFFFF;
+  --muted-gray: #9CA3AF;
+}
+
+html, body {
+  background-color: var(--obsidian-black);
+  color: var(--pure-white);
+  font-family: 'Ubuntu', -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.material-symbols-outlined,
+.material-symbols-rounded,
+.material-symbols-sharp,
+.material-icons {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+}
+
+.brand-glow {
+  box-shadow: 0 0 20px rgba(125, 57, 235, 0.55);
+}
+
+.brand-glow-lg {
+  box-shadow: 0 0 24px rgba(125, 57, 235, 0.65);
+}
+
+/* Scrollbar táctico oscuro */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #000000;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #27272A;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #7D39EB;
+}

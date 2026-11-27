@@ -1,0 +1,39 @@
+@model MaomaoPlay.Web.Models.tbl_rol_permisos
+@{
+    ViewData["Title"] = "Editar — Asignación N:M de Permisos a Roles";
+}
+
+<nav aria-label="Breadcrumb" class="flex items-center gap-gutter-sm font-mono text-mono-sm text-on-surface-variant">
+  <a asp-action="Index" class="hover:text-accent">Asignación N:M de Permisos a Roles (tbl_rol_permisos)</a>
+  <span>/</span>
+  <span class="text-on-surface font-bold">Editar Registro #@Model.id_rol - @Model.id_permiso</span>
+</nav>
+
+<section class="max-w-2xl bg-surface border border-outline rounded-md p-gutter-xl flex flex-col gap-gutter-lg">
+  <header class="border-b border-outline pb-gutter-md">
+    <h1 class="font-headline text-headline-md text-on-surface">Editar Registro (tbl_rol_permisos)</h1>
+  </header>
+
+  <form asp-action="Edit" method="post" class="flex flex-col gap-gutter-md">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="All" class="text-error font-body text-body-sm"></div>
+    <input type="hidden" asp-for="id_rol" />
+    <input type="hidden" asp-for="id_permiso" />
+    <label class="flex flex-col gap-gutter-xs">
+      <span class="font-body text-label-md text-on-surface-variant">Rol RBAC (Clave Primaria)</span>
+      <select asp-for="id_rol" asp-items="ViewBag.Roles" disabled class="w-full rounded bg-surface-container border border-outline px-gutter-md py-gutter-sm font-body text-body-md text-on-surface-variant"></select>
+    </label>
+    <label class="flex flex-col gap-gutter-xs">
+      <span class="font-body text-label-md text-on-surface-variant">Permiso (Clave Primaria)</span>
+      <select asp-for="id_permiso" asp-items="ViewBag.Permisos" disabled class="w-full rounded bg-surface-container border border-outline px-gutter-md py-gutter-sm font-body text-body-md text-on-surface-variant"></select>
+    </label>
+    <label class="flex flex-col gap-gutter-xs">
+      <span class="font-body text-label-md text-on-surface">Fecha de Asignación</span>
+      <input asp-for="fecha_asignacion" type="datetime-local" required class="w-full rounded bg-surface-container border border-outline px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-primary" />
+    </label>
+    <footer class="flex items-center justify-between pt-gutter-md border-t border-outline">
+      <a asp-action="Index" class="px-gutter-lg py-gutter-sm rounded bg-surface-container border border-outline text-on-surface font-body text-label-md">Volver</a>
+      <button type="submit" class="px-gutter-lg py-gutter-sm rounded bg-accent text-on-accent font-body text-label-lg font-bold hover:opacity-90">Guardar Cambios</button>
+    </footer>
+  </form>
+</section>

@@ -1,0 +1,316 @@
+@{
+    ViewData["Title"] = "Soporte Técnico, RBAC y Hot Swap";
+    var equipos = ViewBag.Equipos as List<tbl_equipos> ?? new List<tbl_equipos>();
+    var clientes = ViewBag.Clientes as List<tbl_clientes> ?? new List<tbl_clientes>();
+    var ultimasRentas = ViewBag.UltimasRentas as List<tbl_rentas_tiempo> ?? new List<tbl_rentas_tiempo>();
+    var mantenimientos = ViewBag.Mantenimientos as List<tbl_mantenimiento> ?? new List<tbl_mantenimiento>();
+    var reportesDanos = ViewBag.ReportesDanos as List<tbl_reportes_danos> ?? new List<tbl_reportes_danos>();
+    bool isPostgres = (bool)(ViewBag.IsPostgres ?? false);
+    bool esAdmin = User.IsInRole("Administrador General");
+    var ultimaRentaDefault = ultimasRentas.FirstOrDefault();
+}
+
+<header>
+  <h1 class="font-headline text-headline-lg text-on-background">Soporte Técnico, Matriz RBAC y Hot Swap</h1>
+  <p class="font-body text-body-md text-on-surface-variant">Gobernanza de infraestructura, control de acceso por roles y registro de incidencias</p>
+</header>
+
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
+  <!-- Left Panel (4 cols): Mantenimiento y Daños a Periféricos -->
+  <section class="lg:col-span-4 bg-surface border border-outline rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md">
+    <div class="flex flex-col gap-gutter-md">
+      <header class="border-b border-outline pb-gutter-sm flex items-center gap-gutter-sm">
+        <span class="material-symbols-outlined text-warning text-body-lg" aria-hidden="true">build</span>
+        <h2 class="font-headline text-headline-sm text-on-surface">Mantenimiento y Daños a Periféricos</h2>
+      </header>
+
+      <form asp-controller="SoporteAdmin" asp-action="RegistrarIncidencia" method="post" class="flex flex-col gap-gutter-md">
+        @Html.AntiForgeryToken()
+
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-body text-label-sm text-on-surface-variant">Estación</span>
+          <select name="id_equipo" class="w-full rounded bg-surface-container border border-outline px-gutter-md py-gutter-xs font-mono text-mono-md text-on-surface focus:border-primary">
+            @foreach (var eq in equipos)
+            {
+              <option value="@eq.id_equipo">@eq.codigo_equipo — @eq.nombre_equipo (@eq.EstatusEquipo?.nombre_estatus)</option>
+            }
+          </select>
+        </label>
+
+        <div class="grid grid-cols-2 gap-gutter-sm">
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-body text-label-sm text-on-surface-variant">Última Renta</span>
+            <input type="text"
+                   readonly
+                   value="@(ultimaRentaDefault?.folio_renta ?? "#REN-2026-0005")"
+                   class="w-full rounded bg-surface-container border border-outline px-gutter-md py-gutter-xs font-mono text-mono-md text-on-surface" />
+          </label>
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-body text-label-sm text-on-surface-variant">Cliente Responsable</span>
+            <select name="id_cliente" class="w-full rounded bg-surface-container border border-outline px-gutter-sm py-gutter-xs font-mono text-mono-sm text-on-surface focus:border-primary">
+              @foreach (var c in clientes)
+              {
+                <option value="@c.id_cliente">@@@c.gamertag</option>
+              }
+            </select>
+          </label>
+        </div>
+
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-body text-label-sm text-on-surface-variant">Periférico Afectado</span>
+          <input type="text"
+                 name="periferico_afectado"
+                 required
+                 value="Control DualSense R2 / Periférico"
+                 class="w-full rounded bg-surface-container border border-outline px-gutter-md py-gutter-xs font-body text-body-md text-on-surface focus:border-primary" />
+        </label>
+
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-body text-label-sm text-on-surface-variant">Descripción de la Incidencia</span>
+          <input type="text"
+                 name="descripcion_dano"
+                 required
+                 value="Daño físico en gatillo o conector durante sesión"
+                 class="w-full rounded bg-surface-container border border-outline px-gutter-md py-gutter-xs font-body text-body-md text-on-surface focus:border-primary" />
+        </label>
+
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-body text-label-sm text-on-surface-variant">Monto de Reposición (MXN)</span>
+          <input type="number"
+                 step="0.01"
+                 min="0"
+                 name="monto_cobrado"
+                 value="1250.00"
+                 class="w-full rounded bg-surface-container border border-outline px-gutter-md py-gutter-xs font-mono text-mono-md text-warning tabular-nums focus:border-primary" />
+        </label>
+
+        <button type="submit" class="w-full py-gutter-md rounded bg-accent text-on-accent font-body text-label-lg font-bold hover:opacity-90 mt-gutter-xs">
+          Registrar Cargo y Bloquear
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Middle Panel (4 cols): Matriz RBAC y Empleados -->
+  <section class="lg:col-span-4 bg-surface border border-outline rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md">
+    <div class="flex flex-col gap-gutter-md">
+      <header class="border-b border-outline pb-gutter-sm flex items-center justify-between">
+        <div class="flex items-center gap-gutter-sm">
+          <span class="material-symbols-outlined text-primary text-body-lg" aria-hidden="true">verified_user</span>
+          <h2 class="font-headline text-headline-sm text-on-surface">Matriz RBAC y Empleados</h2>
+        </div>
+        @if (esAdmin)
+        {
+          <a asp-controller="UsuariosEmpleados" asp-action="Index" class="font-mono text-mono-sm text-accent hover:underline">Ver Cuentas</a>
+        }
+      </header>
+
+      <div class="border border-outline rounded overflow-hidden">
+        <table class="w-full text-left border-collapse">
+          <thead class="bg-surface-container border-b border-outline">
+            <tr>
+              <th scope="col" class="px-gutter-sm py-gutter-xs font-body text-label-sm text-on-surface-variant">Módulo</th>
+              <th scope="col" class="px-gutter-sm py-gutter-xs font-body text-label-sm text-on-surface-variant text-center">Admin</th>
+              <th scope="col" class="px-gutter-sm py-gutter-xs font-body text-label-sm text-on-surface-variant text-center">Cajero</th>
+              <th scope="col" class="px-gutter-sm py-gutter-xs font-body text-label-sm text-on-surface-variant text-center">Técnico</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-outline">
+            <tr>
+              <td class="px-gutter-sm py-gutter-sm font-body text-body-sm text-on-surface">Tablero y POS</td>
+              <td class="px-gutter-sm py-gutter-sm text-center text-accent font-mono text-mono-sm">✓</td>
+              <td class="px-gutter-sm py-gutter-sm text-center text-accent font-mono text-mono-sm">✓</td>
+              <td class="px-gutter-sm py-gutter-sm text-center text-on-surface-variant font-mono text-mono-sm">—</td>
+            </tr>
+            <tr>
+              <td class="px-gutter-sm py-gutter-sm font-body text-body-sm text-on-surface">Clientes LFPDPPP</td>
+              <td class="px-gutter-sm py-gutter-sm text-center text-accent font-mono text-mono-sm">✓</td>
+              <td class="px-gutter-sm py-gutter-sm text-center text-accent font-mono text-mono-sm">✓</td>
+              <td class="px-gutter-sm py-gutter-sm text-center text-on-surface-variant font-mono text-mono-sm">—</td>
+            </tr>
+            <tr>
+              <td class="px-gutter-sm py-gutter-sm font-body text-body-sm text-on-surface">Mantenimiento</td>
+              <td class="px-gutter-sm py-gutter-sm text-center text-accent font-mono text-mono-sm">✓</td>
+              <td class="px-gutter-sm py-gutter-sm text-center text-on-surface-variant font-mono text-mono-sm">—</td>
+              <td class="px-gutter-sm py-gutter-sm text-center text-accent font-mono text-mono-sm">✓</td>
+            </tr>
+            <tr>
+              <td class="px-gutter-sm py-gutter-sm font-body text-body-sm text-on-surface">Auditoría Inmutable</td>
+              <td class="px-gutter-sm py-gutter-sm text-center text-accent font-mono text-mono-sm">✓</td>
+              <td class="px-gutter-sm py-gutter-sm text-center text-error font-mono text-mono-sm">✕</td>
+              <td class="px-gutter-sm py-gutter-sm text-center text-error font-mono text-mono-sm">✕</td>
+            </tr>
+            <tr>
+              <td class="px-gutter-sm py-gutter-sm font-body text-body-sm text-on-surface">Hot Swap SGBD</td>
+              <td class="px-gutter-sm py-gutter-sm text-center text-accent font-mono text-mono-sm">✓</td>
+              <td class="px-gutter-sm py-gutter-sm text-center text-error font-mono text-mono-sm">✕</td>
+              <td class="px-gutter-sm py-gutter-sm text-center text-error font-mono text-mono-sm">✕</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="flex flex-col gap-gutter-xs">
+        <span class="font-body text-label-sm text-on-surface-variant">Roles Activos: Administrador General · Cajero de Mostrador · Técnico de Soporte</span>
+      </div>
+    </div>
+
+    <div class="bg-primary-container border border-primary rounded p-gutter-md flex items-start gap-gutter-sm">
+      <span class="material-symbols-outlined text-on-primary-container text-body-md shrink-0" aria-hidden="true">lock</span>
+      <p class="font-body text-body-sm text-on-primary-container text-pretty">
+        El alta de administradores, vistas Details de auditoría y el interruptor Hot Swap están restringidos exclusivamente a Administrador General.
+      </p>
+    </div>
+  </section>
+
+  <!-- Right Panel (4 cols): Control Hot Swap Multi-SGBD -->
+  <section class="lg:col-span-4 bg-surface border-2 border-primary rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md">
+    <div class="flex flex-col gap-gutter-md">
+      <header class="border-b border-outline pb-gutter-sm flex items-center justify-between">
+        <div class="flex items-center gap-gutter-xs">
+          <span class="material-symbols-outlined text-accent text-body-lg" aria-hidden="true">swap_horiz</span>
+          <h2 class="font-headline text-label-lg text-on-surface whitespace-nowrap">HOT SWAP DE BASE DE DATOS EN VIVO</h2>
+        </div>
+      </header>
+
+      <!-- Motor PostgreSQL 16+ -->
+      <div class="@(isPostgres ? "bg-primary-container border border-primary" : "bg-surface-container border border-outline") rounded p-gutter-md flex items-center justify-between">
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="font-headline text-headline-sm text-on-surface">PostgreSQL 16+ (TCP 5432)</span>
+          @if (isPostgres)
+          {
+            <span class="font-mono text-mono-sm text-accent">● ACTIVO</span>
+          }
+          else
+          {
+            <span class="font-mono text-mono-sm text-on-surface-variant">En espera</span>
+          }
+        </div>
+        @if (isPostgres)
+        {
+          <span class="px-gutter-sm py-gutter-xs rounded-full bg-accent text-on-accent font-mono text-mono-sm font-bold">ON</span>
+        }
+        else
+        {
+          <span class="px-gutter-sm py-gutter-xs rounded-full bg-surface border border-outline font-mono text-mono-sm text-on-surface-variant">STANDBY</span>
+        }
+      </div>
+
+      <!-- Interactive Toggle Switch (Solo Administrador General) -->
+      <div class="flex items-center justify-center py-gutter-xs">
+        @if (esAdmin)
+        {
+          <form asp-controller="SoporteAdmin" asp-action="HotSwap" method="post">
+            @Html.AntiForgeryToken()
+            <button type="submit"
+                    aria-label="Alternar motor de base de datos"
+                    class="inline-flex items-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded-full bg-surface-container border border-primary text-on-surface hover:bg-primary hover:text-on-primary transition-colors">
+              <span class="material-symbols-outlined text-body-lg" aria-hidden="true">sync_alt</span>
+              <span class="font-body text-label-md">Conmutar Motor SGBD</span>
+            </button>
+          </form>
+        }
+        else
+        {
+          <button type="button" disabled class="inline-flex items-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded-full bg-surface-container border border-outline text-on-surface-variant cursor-not-allowed">
+            <span class="material-symbols-outlined text-body-lg">lock</span>
+            <span class="font-body text-label-md">Exclusivo Administrador General</span>
+          </button>
+        }
+      </div>
+
+      <!-- Motor SQL Server 2022 -->
+      <div class="@(!isPostgres ? "bg-primary-container border border-primary" : "bg-surface-container border border-outline") rounded p-gutter-md flex items-center justify-between">
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="font-headline text-headline-sm text-on-surface">Microsoft SQL Server 2022 (TCP 1433)</span>
+          @if (!isPostgres)
+          {
+            <span class="font-mono text-mono-sm text-accent">● ACTIVO</span>
+          }
+          else
+          {
+            <span class="font-mono text-mono-sm text-on-surface-variant">En espera</span>
+          }
+        </div>
+        @if (!isPostgres)
+        {
+          <span class="px-gutter-sm py-gutter-xs rounded-full bg-accent text-on-accent font-mono text-mono-sm font-bold">ON</span>
+        }
+        else
+        {
+          <span class="px-gutter-sm py-gutter-xs rounded-full bg-surface border border-outline font-mono text-mono-sm text-on-surface-variant">STANDBY</span>
+        }
+      </div>
+    </div>
+
+    <div class="bg-surface-container border border-outline rounded p-gutter-md flex items-center gap-gutter-sm">
+      <span class="material-symbols-outlined text-accent text-body-md" aria-hidden="true">bolt</span>
+      <p class="font-body text-body-sm text-on-surface text-pretty">
+        Cambio en vivo sin reiniciar la aplicación web (DatabaseProviderState Singleton)
+      </p>
+    </div>
+  </section>
+</div>
+
+<!-- Bitácora Reciente de Mantenimientos y Daños -->
+<section class="bg-surface border border-outline rounded-md p-gutter-xl flex flex-col gap-gutter-md">
+  <div class="flex items-center justify-between">
+    <h2 class="font-headline text-headline-md text-on-surface">Estaciones en Mantenimiento y Últimos Reportes de Daños</h2>
+    <div class="flex items-center gap-gutter-sm">
+      <a asp-controller="Mantenimiento" asp-action="Index" class="px-gutter-md py-gutter-xs rounded bg-surface-container border border-outline font-body text-label-sm text-on-surface hover:border-primary">CRUD Mantenimiento</a>
+      <a asp-controller="ReportesDanos" asp-action="Index" class="px-gutter-md py-gutter-xs rounded bg-surface-container border border-outline font-body text-label-sm text-on-surface hover:border-primary">CRUD Reportes Daños</a>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg">
+    <div class="border border-outline rounded overflow-hidden">
+      <table class="w-full text-left border-collapse">
+        <thead class="bg-surface-container border-b border-outline">
+          <tr>
+            <th class="px-gutter-sm py-gutter-xs font-body text-label-sm text-on-surface-variant">Estación</th>
+            <th class="px-gutter-sm py-gutter-xs font-body text-label-sm text-on-surface-variant">Periférico / Daño</th>
+            <th class="px-gutter-sm py-gutter-xs font-body text-label-sm text-on-surface-variant">Monto</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-outline">
+          @foreach (var d in reportesDanos.Take(5))
+          {
+            <tr>
+              <td class="px-gutter-sm py-gutter-xs font-mono text-mono-sm text-on-surface">@d.Equipo?.codigo_equipo</td>
+              <td class="px-gutter-sm py-gutter-xs font-body text-body-sm text-on-surface">@d.periferico_afectado (@@@d.Cliente?.gamertag)</td>
+              <td class="px-gutter-sm py-gutter-xs font-mono text-mono-sm text-warning">$@d.monto_cobrado.ToString("F2")</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="border border-outline rounded overflow-hidden">
+      <table class="w-full text-left border-collapse">
+        <thead class="bg-surface-container border-b border-outline">
+          <tr>
+            <th class="px-gutter-sm py-gutter-xs font-body text-label-sm text-on-surface-variant">Estación</th>
+            <th class="px-gutter-sm py-gutter-xs font-body text-label-sm text-on-surface-variant">Problema</th>
+            <th class="px-gutter-sm py-gutter-xs font-body text-label-sm text-on-surface-variant text-right">Acción</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-outline">
+          @foreach (var m in mantenimientos.Take(5))
+          {
+            <tr>
+              <td class="px-gutter-sm py-gutter-xs font-mono text-mono-sm text-on-surface">@m.Equipo?.codigo_equipo</td>
+              <td class="px-gutter-sm py-gutter-xs font-body text-body-sm text-on-surface">@m.descripcion_problema</td>
+              <td class="px-gutter-sm py-gutter-xs text-right">
+                <form asp-controller="SoporteAdmin" asp-action="LiberarEstacion" method="post" class="inline">
+                  @Html.AntiForgeryToken()
+                  <input type="hidden" name="id_equipo" value="@m.id_equipo" />
+                  <button type="submit" class="px-gutter-sm py-0.5 rounded bg-accent text-on-accent font-body text-label-sm font-bold">Liberar</button>
+                </form>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>

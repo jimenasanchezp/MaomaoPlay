@@ -1,0 +1,31 @@
+@model MaomaoPlay.Web.Models.tbl_mantenimiento
+@{
+    ViewData["Title"] = "Baja Lógica — Bitácora de Mantenimiento a Equipos";
+}
+
+<section class="max-w-xl bg-surface border-2 border-error rounded-md p-gutter-xl flex flex-col gap-gutter-lg">
+  <header class="border-b border-outline pb-gutter-md flex items-center gap-gutter-sm text-error">
+    <span class="material-symbols-outlined text-headline-md">delete_forever</span>
+    <h1 class="font-headline text-headline-md">Confirmar Baja Lógica (tbl_mantenimiento #@Model.id_mantenimiento)</h1>
+  </header>
+
+  <p class="font-body text-body-md text-on-surface-variant">
+    Esta operación ejecuta exclusivamente <strong>Baja Lógica</strong> (<code class="font-mono text-accent">eliminado = true</code>) sellando usuario y fecha UTC desde <code class="font-mono">InterceptorAuditoria</code>.
+  </p>
+
+  <div class="bg-surface-container border border-outline rounded p-gutter-md flex flex-col gap-gutter-xs font-mono text-mono-sm">
+    <div class="flex items-center justify-between"><span class="text-on-surface-variant">ID:</span> <span class="text-on-surface">#@Model.id_mantenimiento</span></div>
+    <div class="flex items-center justify-between"><span class="text-on-surface-variant">Estación:</span> <span class="text-on-surface">@(Model.Equipo?.codigo_equipo ?? Model.id_equipo.ToString())</span></div>
+    <div class="flex items-center justify-between"><span class="text-on-surface-variant">Técnico:</span> <span class="text-on-surface">@(Model.UsuarioTecnico?.nombre_completo ?? Model.id_usuario_tecnico.ToString())</span></div>
+    <div class="flex items-center justify-between"><span class="text-on-surface-variant">Tipo:</span> <span class="text-on-surface">@Model.tipo_mantenimiento</span></div>
+    <div class="flex items-center justify-between"><span class="text-on-surface-variant">Problema:</span> <span class="text-on-surface">@Model.descripcion_problema</span></div>
+    <div class="flex items-center justify-between"><span class="text-on-surface-variant">Costo:</span> <span class="text-on-surface">$@Model.costo_reparacion.ToString("F2") MXN</span></div>
+  </div>
+
+  <form asp-action="Delete" method="post" class="flex items-center justify-between pt-gutter-sm">
+    @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="id_mantenimiento" />
+    <a asp-action="Index" class="px-gutter-lg py-gutter-sm rounded bg-surface-container border border-outline text-on-surface font-body text-label-md">Cancelar</a>
+    <button type="submit" class="px-gutter-lg py-gutter-sm rounded bg-error text-on-error font-body text-label-lg font-bold hover:opacity-90">Confirmar Baja Lógica</button>
+  </form>
+</section>

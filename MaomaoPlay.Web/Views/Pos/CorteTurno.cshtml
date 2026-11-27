@@ -1,0 +1,70 @@
+@model IEnumerable<MaomaoPlay.Web.Models.tbl_ventas>
+@{
+    ViewData["Title"] = "Corte de Turno y Conciliación";
+    decimal totalAcumulado = Model.Sum(v => v.total_neto);
+    int totalTickets = Model.Count();
+}
+
+<header class="flex items-center justify-between">
+  <div>
+    <h1 class="font-headline text-headline-lg text-on-background">Corte de Turno y Conciliación Financiera</h1>
+    <p class="font-body text-body-md text-on-surface-variant">Resumen de tickets unificados (Rentas + Cafetería) y registro en Bitácora</p>
+  </div>
+  <div class="flex items-center gap-gutter-md">
+    <a asp-controller="Pos" asp-action="PuntoVenta" class="px-gutter-lg py-gutter-sm rounded bg-surface-container border border-outline text-on-surface font-body text-label-md hover:border-primary">
+      Volver al POS
+    </a>
+    <form asp-controller="Pos" asp-action="RegistrarCorteTurno" method="post" class="inline">
+      @Html.AntiForgeryToken()
+      <input type="hidden" name="observaciones" value="Corte de caja verificado desde POS." />
+      <button type="submit" class="px-gutter-lg py-gutter-sm rounded bg-accent text-on-accent font-body text-label-lg font-bold hover:opacity-90">
+        CERRAR TURNO (CIERRE_CAJA)
+      </button>
+    </form>
+  </div>
+</header>
+
+<div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg">
+  <div class="bg-surface border border-outline rounded-md p-gutter-lg">
+    <span class="font-body text-label-sm text-on-surface-variant">Total Neto Recaudado</span>
+    <p class="font-mono text-mono-xl text-accent mt-1">$@totalAcumulado.ToString("F2") MXN</p>
+  </div>
+  <div class="bg-surface border border-outline rounded-md p-gutter-lg">
+    <span class="font-body text-label-sm text-on-surface-variant">Tickets Liquidados</span>
+    <p class="font-mono text-mono-xl text-on-surface mt-1">@totalTickets</p>
+  </div>
+  <div class="bg-surface border border-outline rounded-md p-gutter-lg">
+    <span class="font-body text-label-sm text-on-surface-variant">Descuentos Aplicados</span>
+    <p class="font-mono text-mono-xl text-warning mt-1">$@Model.Sum(v => v.total_descuento).ToString("F2") MXN</p>
+  </div>
+</div>
+
+<section class="bg-surface border border-outline rounded-md p-gutter-xl">
+  <div class="border border-outline rounded overflow-x-auto">
+    <table class="w-full text-left border-collapse">
+      <thead class="bg-surface-container border-b border-outline">
+        <tr>
+          <th class="px-gutter-md py-gutter-sm font-body text-label-sm text-on-surface-variant">Folio Venta</th>
+          <th class="px-gutter-md py-gutter-sm font-body text-label-sm text-on-surface-variant">Cliente</th>
+          <th class="px-gutter-md py-gutter-sm font-body text-label-sm text-on-surface-variant">Cajero</th>
+          <th class="px-gutter-md py-gutter-sm font-body text-label-sm text-on-surface-variant">Renta</th>
+          <th class="px-gutter-md py-gutter-sm font-body text-label-sm text-on-surface-variant">Total Neto</th>
+          <th class="px-gutter-md py-gutter-sm font-body text-label-sm text-on-surface-variant">Fecha (UTC)</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-outline">
+        @foreach (var v in Model)
+        {
+          <tr class="hover:bg-surface-container">
+            <td class="px-gutter-md py-gutter-sm font-mono text-mono-sm text-on-surface">@v.folio_venta</td>
+            <td class="px-gutter-md py-gutter-sm font-body text-body-md text-on-surface">@@@(v.Cliente?.gamertag ?? "Mostrador")</td>
+            <td class="px-gutter-md py-gutter-sm font-body text-body-sm text-on-surface-variant">@(v.UsuarioCajero?.nombre_completo ?? "Cajero")</td>
+            <td class="px-gutter-md py-gutter-sm font-mono text-mono-sm text-on-surface-variant">@(v.Renta?.folio_renta ?? "Solo Cafetería")</td>
+            <td class="px-gutter-md py-gutter-sm font-mono text-mono-md text-accent font-bold">$@v.total_neto.ToString("F2") MXN</td>
+            <td class="px-gutter-md py-gutter-sm font-mono text-mono-sm text-on-surface-variant">@v.fecha_venta.ToString("dd/MM/yyyy HH:mm")</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>

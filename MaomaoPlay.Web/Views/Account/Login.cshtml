@@ -1,0 +1,151 @@
+@{
+    Layout = null;
+    var errorMessage = ViewData["ErrorMessage"] as string;
+    var lastUsername = ViewData["LastUsername"] as string ?? "";
+    var returnUrl = ViewData["ReturnUrl"] as string;
+}
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <title>Acceso — Maomao Play Gaming Center</title>
+  <partial name="~/Views/Account/_HeadAuth.cshtml" />
+</head>
+<body class="bg-black text-white font-body antialiased min-h-screen flex items-center justify-center p-6">
+  <main class="w-full max-w-[420px] flex flex-col gap-6">
+
+    <!-- Marca -->
+    <header class="flex flex-col items-center gap-3 text-center">
+      <div class="w-16 h-16 rounded-full bg-primary p-0.5 overflow-hidden" style="box-shadow: 0 0 24px rgba(125,57,235,.55);">
+        <img src="~/img/logo_maomao.jpg" alt="Maomao Play" class="w-full h-full object-cover rounded-full" />
+      </div>
+      <div>
+        <h1 class="font-headline text-[28px] leading-8 font-bold tracking-tight">Maomao Play</h1>
+        <p class="font-body text-[13px] text-muted mt-1">Acceso de personal autorizado</p>
+      </div>
+    </header>
+
+    <!-- Tarjeta de acceso -->
+    <section class="bg-surface border border-outline rounded-xl p-6 flex flex-col gap-5">
+
+      @if (!string.IsNullOrEmpty(errorMessage))
+      {
+        <div role="alert" class="flex items-start gap-3 bg-error-container border border-error rounded-lg px-4 py-3">
+          <span class="material-symbols-outlined text-error text-[20px] mt-px" aria-hidden="true">error</span>
+          <p class="font-body text-[13px] leading-5 text-on-error-container">@errorMessage</p>
+        </div>
+      }
+
+      <form id="form-login" method="post" asp-controller="Auth" asp-action="Login" autocomplete="on" class="flex flex-col gap-4" novalidate>
+        <input type="hidden" name="returnUrl" value="@returnUrl" />
+
+        <label class="flex flex-col gap-1.5">
+          <span class="font-body text-[12px] font-medium text-muted">Usuario</span>
+          <div class="relative">
+            <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-muted text-[20px]" aria-hidden="true">person</span>
+            <input id="nombre_usuario"
+                   name="nombre_usuario"
+                   type="text"
+                   value="@lastUsername"
+                   required
+                   maxlength="50"
+                   autofocus
+                   autocomplete="username"
+                   autocapitalize="none"
+                   spellcheck="false"
+                   class="w-full rounded-lg bg-black border border-outline pl-10 pr-3 py-3 font-mono text-[14px] text-white placeholder-outline-strong focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none" />
+          </div>
+        </label>
+
+        <label class="flex flex-col gap-1.5">
+          <span class="font-body text-[12px] font-medium text-muted">Contraseña</span>
+          <div class="relative">
+            <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-muted text-[20px]" aria-hidden="true">lock</span>
+            <input id="password"
+                   name="password"
+                   type="password"
+                   required
+                   maxlength="200"
+                   autocomplete="current-password"
+                   class="w-full rounded-lg bg-black border border-outline pl-10 pr-12 py-3 font-mono text-[14px] text-white focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none" />
+            <button type="button" id="btn-ver-password" aria-label="Mostrar contraseña" aria-pressed="false"
+                    class="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded flex items-center justify-center text-muted hover:text-white">
+              <span class="material-symbols-outlined text-[20px]" id="icono-ver-password" aria-hidden="true">visibility</span>
+            </button>
+          </div>
+          <p id="aviso-mayusculas" class="hidden items-center gap-1.5 font-body text-[12px] text-warning" role="status">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">keyboard_capslock</span>
+            Bloq Mayús está activado
+          </p>
+        </label>
+
+        <button id="btn-login" type="submit"
+                class="w-full mt-1 py-3 rounded-lg bg-accent text-black font-headline text-[14px] font-bold tracking-wide hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2">
+          <span id="texto-login">INICIAR SESIÓN</span>
+        </button>
+      </form>
+
+      <p class="flex items-start gap-2 font-body text-[12px] leading-4 text-muted">
+        <span class="material-symbols-outlined text-[16px] shrink-0" aria-hidden="true">shield_lock</span>
+        Tras varios intentos fallidos el acceso se pausa unos minutos por seguridad.
+      </p>
+    </section>
+
+    <!-- Garantías visibles -->
+    <footer class="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 font-mono text-[11px] text-muted">
+      <span class="inline-flex items-center gap-1.5"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">encrypted</span>Conexión cifrada</span>
+      <span class="inline-flex items-center gap-1.5"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">timer</span>Sesión expira por inactividad</span>
+      <span class="inline-flex items-center gap-1.5"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">fact_check</span>Accesos auditados</span>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      const form = document.getElementById('form-login');
+      const pass = document.getElementById('password');
+      const btnVer = document.getElementById('btn-ver-password');
+      const icono = document.getElementById('icono-ver-password');
+      const aviso = document.getElementById('aviso-mayusculas');
+      const btnLogin = document.getElementById('btn-login');
+      const textoLogin = document.getElementById('texto-login');
+
+      // Mostrar / ocultar contraseña
+      btnVer.addEventListener('click', function () {
+        const visible = pass.type === 'text';
+        pass.type = visible ? 'password' : 'text';
+        icono.textContent = visible ? 'visibility' : 'visibility_off';
+        btnVer.setAttribute('aria-pressed', String(!visible));
+        btnVer.setAttribute('aria-label', visible ? 'Mostrar contraseña' : 'Ocultar contraseña');
+        pass.focus();
+      });
+
+      // Aviso de Bloq Mayús
+      function revisarMayusculas(e) {
+        const activo = e.getModifierState && e.getModifierState('CapsLock');
+        aviso.classList.toggle('hidden', !activo);
+        aviso.classList.toggle('flex', !!activo);
+      }
+      pass.addEventListener('keydown', revisarMayusculas);
+      pass.addEventListener('keyup', revisarMayusculas);
+      pass.addEventListener('blur', function () { aviso.classList.add('hidden'); aviso.classList.remove('flex'); });
+
+      // Enfocar contraseña si el usuario ya viene escrito (tras un intento fallido)
+      const usuario = document.getElementById('nombre_usuario');
+      if (usuario.value) { pass.focus(); }
+
+      // Evitar doble envío
+      form.addEventListener('submit', function (e) {
+        if (!usuario.value.trim() || !pass.value) { return; }
+        if (btnLogin.disabled) { e.preventDefault(); return; }
+        btnLogin.disabled = true;
+        textoLogin.textContent = 'VERIFICANDO...';
+      });
+
+      // Si el navegador restaura la página desde caché (botón Atrás), reactivar el botón
+      window.addEventListener('pageshow', function () {
+        btnLogin.disabled = false;
+        textoLogin.textContent = 'INICIAR SESIÓN';
+      });
+    })();
+  </script>
+</body>
+</html>

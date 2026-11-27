@@ -1,0 +1,24 @@
+@model MaomaoPlay.Web.Models.tbl_productos
+@{
+    ViewData["Title"] = "Baja Lógica de Producto";
+}
+
+<section class="max-w-xl bg-surface border-2 border-error rounded-md p-gutter-xl flex flex-col gap-gutter-lg">
+  <header class="border-b border-outline pb-gutter-md flex items-center gap-gutter-sm text-error">
+    <span class="material-symbols-outlined text-headline-md">delete_forever</span>
+    <h1 class="font-headline text-headline-md">Confirmar Baja Lógica (tbl_productos #@Model.id_producto)</h1>
+  </header>
+
+  <div class="bg-surface-container border border-outline rounded p-gutter-md flex flex-col gap-gutter-xs font-mono text-mono-sm">
+    <div><span class="text-on-surface-variant">Código de Barras:</span> <span class="text-on-surface">@Model.codigo_barras</span></div>
+    <div><span class="text-on-surface-variant">Producto:</span> <span class="text-on-surface">@Model.nombre_producto</span></div>
+    <div><span class="text-on-surface-variant">Precio Venta:</span> <span class="text-accent">$@Model.precio_venta.ToString("F2") MXN</span></div>
+  </div>
+
+  <form asp-action="Delete" method="post" class="flex items-center justify-between pt-gutter-sm">
+    @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="id_producto" />
+    <a asp-action="Index" class="px-gutter-lg py-gutter-sm rounded bg-surface-container border border-outline text-on-surface">Cancelar</a>
+    <button type="submit" class="px-gutter-lg py-gutter-sm rounded bg-error text-on-error font-bold">Confirmar Baja Lógica</button>
+  </form>
+</section>

@@ -1,0 +1,46 @@
+@model MaomaoPlay.Web.Models.tbl_detalle_venta
+@{
+    ViewData["Title"] = "Editar — Detalle de Productos Vendidos";
+}
+
+<nav aria-label="Breadcrumb" class="flex items-center gap-gutter-sm font-mono text-mono-sm text-on-surface-variant">
+  <a asp-action="Index" class="hover:text-accent">Detalle de Productos Vendidos (tbl_detalle_venta)</a>
+  <span>/</span>
+  <span class="text-on-surface font-bold">Editar Registro #@Model.id_detalle_venta</span>
+</nav>
+
+<section class="max-w-2xl bg-surface border border-outline rounded-md p-gutter-xl flex flex-col gap-gutter-lg">
+  <header class="border-b border-outline pb-gutter-md">
+    <h1 class="font-headline text-headline-md text-on-surface">Editar Registro (tbl_detalle_venta)</h1>
+  </header>
+
+  <form asp-action="Edit" method="post" class="flex flex-col gap-gutter-md">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="All" class="text-error font-body text-body-sm"></div>
+    <input type="hidden" asp-for="id_detalle_venta" />
+    <label class="flex flex-col gap-gutter-xs">
+      <span class="font-body text-label-md text-on-surface">Venta</span>
+      <select asp-for="id_venta" asp-items="ViewBag.Ventas" class="w-full rounded bg-surface-container border border-outline px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-primary"></select>
+    </label>
+    <label class="flex flex-col gap-gutter-xs">
+      <span class="font-body text-label-md text-on-surface">Producto</span>
+      <select asp-for="id_producto" asp-items="ViewBag.Productos" class="w-full rounded bg-surface-container border border-outline px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-primary"></select>
+    </label>
+    <label class="flex flex-col gap-gutter-xs">
+      <span class="font-body text-label-md text-on-surface">Cantidad</span>
+      <input asp-for="cantidad" type="number" required min="1" class="w-full rounded bg-surface-container border border-outline px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-primary" />
+    </label>
+    <label class="flex flex-col gap-gutter-xs">
+      <span class="font-body text-label-md text-on-surface">Precio Unitario (MXN)</span>
+      <input asp-for="precio_unitario" type="number" required step="0.01" min="0.01" class="w-full rounded bg-surface-container border border-outline px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-primary" />
+    </label>
+    <label class="flex flex-col gap-gutter-xs">
+      <span class="font-body text-label-md text-on-surface">Subtotal de Línea (MXN)</span>
+      <input asp-for="subtotal_linea" type="number" required step="0.01" min="0.01" class="w-full rounded bg-surface-container border border-outline px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-primary" />
+    </label>
+    <footer class="flex items-center justify-between pt-gutter-md border-t border-outline">
+      <a asp-action="Index" class="px-gutter-lg py-gutter-sm rounded bg-surface-container border border-outline text-on-surface font-body text-label-md">Volver</a>
+      <button type="submit" class="px-gutter-lg py-gutter-sm rounded bg-accent text-on-accent font-body text-label-lg font-bold hover:opacity-90">Guardar Cambios</button>
+    </footer>
+  </form>
+</section>

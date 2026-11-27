@@ -1,0 +1,437 @@
+﻿@model IEnumerable<MaomaoPlay.Web.Models.tbl_productos>
+@{
+    ViewData["Title"] = "Punto de Venta (POS)";
+    var rentaSeleccionada = ViewBag.RentaSeleccionada as tbl_rentas_tiempo;
+    var rentasPendientes = ViewBag.RentasPendientes as List<tbl_rentas_tiempo> ?? new List<tbl_rentas_tiempo>();
+    var clientes = ViewBag.Clientes as List<tbl_clientes> ?? new List<tbl_clientes>();
+    var metodosPago = ViewBag.MetodosPago as List<tbl_cat_metodos_pago> ?? new List<tbl_cat_metodos_pago>();
+    var danosPendientes = ViewBag.DanosPendientes as List<tbl_reportes_danos> ?? new List<tbl_reportes_danos>();
+    int clienteSeleccionadoId = (int)(ViewBag.ClienteSeleccionadoId ?? 1);
+    string folioSugerido = ViewBag.FolioSugerido as string ?? "VTA-2026-0001";
+    decimal montoRenta = rentaSeleccionada?.monto_tiempo ?? 0m;
+    string etiquetaRenta = rentaSeleccionada != null
+        ? $"Renta {rentaSeleccionada.Equipo?.codigo_equipo} ({rentaSeleccionada.Tarifa?.nombre_tarifa ?? $"{rentaSeleccionada.minutos_contratados} min"})"
+        : "Sin renta vinculada (Solo Cafetería)";
+}
+
+<!-- Top Account Bar -->
+<section class="bg-surface border border-outline rounded-md px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+  <div class="flex flex-wrap items-center gap-gutter-md">
+    <span class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-xs rounded-full bg-primary-container border border-primary text-on-primary-container font-mono text-mono-sm">
+      <span class="material-symbols-outlined text-body-md" aria-hidden="true">desktop_windows</span>
+      <span>
+        @if (rentaSeleccionada != null)
+        {
+          @($"Estación vinculada: {rentaSeleccionada.Equipo?.codigo_equipo} (@{rentaSeleccionada.Cliente?.gamertag})")
+        }
+        else
+        {
+          @("Venta de Mostrador (Sin Estación)")
+        }
+      </span>
+    </span>
+
+    @if (rentasPendientes.Any())
+    {
+      <form asp-controller="Pos" asp-action="PuntoVenta" method="get" class="inline-flex items-center gap-gutter-xs">
+        <select name="idRenta" onchange="this.form.submit()" class="rounded bg-surface-container border border-outline px-gutter-md py-gutter-xs font-mono text-mono-sm text-on-surface focus:border-primary">
+          <option value="">-- Vincular Renta --</option>
+          @foreach (var r in rentasPendientes)
+          {
+            <option value="@r.id_renta" selected="@(rentaSeleccionada?.id_renta == r.id_renta)">
+              @r.Equipo?.codigo_equipo · @@@r.Cliente?.gamertag ($@r.monto_tiempo.ToString("F2"))
+            </option>
+          }
+        </select>
+      </form>
+    }
+
+    <a asp-controller="Clientes" asp-action="Index" class="px-gutter-md py-gutter-xs rounded bg-surface-container border border-outline text-on-surface font-body text-label-md hover:border-primary">Buscar Cliente</a>
+    <a asp-controller="Clientes" asp-action="Create" class="px-gutter-md py-gutter-xs rounded bg-surface-container border border-outline text-on-surface font-body text-label-md hover:border-primary">+ Nuevo Cliente</a>
+    <a asp-controller="Pos" asp-action="PuntoVenta" asp-route-idCliente="1" class="px-gutter-md py-gutter-xs rounded bg-surface-container border border-outline text-on-surface-variant font-body text-label-md hover:border-primary">Público General</a>
+  </div>
+
+  @if (danosPendientes.Any())
+  {
+    var primerDano = danosPendientes.First();
+    <button type="button"
+            onclick="incluirCargoDano(@primerDano.id_reporte_dano, '@primerDano.periferico_afectado (@primerDano.Equipo?.codigo_equipo)', @primerDano.monto_cobrado.ToString(System.Globalization.CultureInfo.InvariantCulture))"
+            class="px-gutter-md py-gutter-xs rounded bg-error-container border border-error text-on-error-container font-body text-label-sm hover:opacity-90">
+      + Incluir cargo por daño (@primerDano.Equipo?.codigo_equipo: $@primerDano.monto_cobrado.ToString("F2"))
+    </button>
+  }
+  else
+  {
+    <a asp-controller="SoporteAdmin" asp-action="Index" class="px-gutter-md py-gutter-xs rounded bg-error-container border border-error text-on-error-container font-body text-label-sm">
+      + Reportar cargo por daño
+    </a>
+  }
+</section>
+
+<!-- Two-Column POS Workspace -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start flex-1">
+  <!-- Left Column (7 cols): Catálogo de Cafetería -->
+  <section class="lg:col-span-7 bg-surface border border-outline rounded-md p-gutter-xl flex flex-col gap-gutter-lg">
+    <div class="flex items-center justify-between">
+      <h1 class="font-headline text-headline-md text-on-surface">Catálogo de Cafetería</h1>
+      <span class="font-mono text-mono-sm text-on-surface-variant">Inventario en vivo (@Model.Count() productos)</span>
+    </div>
+
+    <!-- Zero-Reload Client Search -->
+    <div class="relative flex items-center">
+      <span aria-hidden="true" class="material-symbols-outlined absolute left-gutter-md text-on-surface-variant text-body-lg">qr_code_scanner</span>
+      <input type="search"
+             id="pos-search-input"
+             value="@ViewBag.Busqueda"
+             oninput="filtrarProductosPos(this.value)"
+             onkeydown="if(event.key==='Enter'){event.preventDefault();agregarPrimerProductoPos();}"
+             placeholder="Buscar por nombre o escanear código de barras [Enter = agregar]..."
+             class="w-full rounded bg-surface-container border border-outline pl-10 pr-gutter-md py-gutter-sm font-body text-body-md text-on-surface placeholder-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none" />
+    </div>
+
+    <div id="pos-productos-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md max-h-[540px] overflow-y-auto pr-1">
+      @foreach (var p in Model)
+      {
+        bool agotado = p.stock_actual <= 0;
+        bool stockBajo = !agotado && p.stock_actual <= p.stock_minimo;
+
+        if (agotado)
+        {
+          <div aria-disabled="true"
+               data-prod-search="@($"{p.nombre_producto} {p.codigo_barras}".ToLowerInvariant())"
+               class="pos-prod-card bg-surface border border-error rounded-md p-gutter-lg cursor-not-allowed flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between">
+              <span class="font-headline text-headline-sm text-on-surface-variant">@p.nombre_producto</span>
+              <span class="font-mono text-mono-md text-on-surface-variant">$@p.precio_venta.ToString("F0")</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="px-gutter-sm py-gutter-xs rounded-full bg-error-container border border-error font-mono text-mono-sm text-on-error-container">Stock: 0 — Agotado</span>
+              <span class="material-symbols-outlined text-on-surface-variant text-body-lg" aria-hidden="true">block</span>
+            </div>
+          </div>
+        }
+        else
+        {
+          <div role="button"
+               tabindex="0"
+               data-prod-id="@p.id_producto"
+               data-prod-codigo="@p.codigo_barras.ToLowerInvariant()"
+               data-prod-search="@($"{p.nombre_producto} {p.codigo_barras}".ToLowerInvariant())"
+               onclick="agregarProductoCarrito(@p.id_producto, '@p.nombre_producto.Replace("'", "\\'")', @p.precio_venta.ToString(System.Globalization.CultureInfo.InvariantCulture), @p.stock_actual)"
+               class="pos-prod-card bg-surface-container border @(stockBajo ? "border-warning" : "border-outline") rounded-md p-gutter-lg hover:border-primary cursor-pointer flex flex-col gap-gutter-sm transition-colors">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-headline text-headline-sm text-on-surface">@p.nombre_producto</span>
+              <span class="font-mono text-mono-md text-accent font-bold shrink-0">$@p.precio_venta.ToString("F0")</span>
+            </div>
+            <div class="flex items-center justify-between">
+              @if (stockBajo)
+              {
+                <span class="px-gutter-sm py-gutter-xs rounded-full bg-warning-container border border-warning font-mono text-mono-sm text-on-warning-container">Stock: @p.stock_actual — Stock Mínimo</span>
+              }
+              else
+              {
+                <span class="px-gutter-sm py-gutter-xs rounded-full bg-surface border border-outline font-mono text-mono-sm text-on-surface-variant">Stock: @p.stock_actual</span>
+              }
+              <span class="material-symbols-outlined text-accent text-body-lg" aria-hidden="true">add_circle</span>
+            </div>
+          </div>
+        }
+      }
+    </div>
+  </section>
+
+  <!-- Right Column (5 cols): Ticket Consolidado + Payment Module -->
+  <section class="lg:col-span-5 bg-surface border border-outline rounded-md p-gutter-xl flex flex-col gap-gutter-lg">
+    <header class="border-b border-outline pb-gutter-md flex items-center justify-between">
+      <h2 class="font-headline text-headline-md text-on-surface">Ticket Consolidado</h2>
+      <span class="font-mono text-mono-sm text-on-surface-variant">#@folioSugerido</span>
+    </header>
+
+    <form asp-controller="Pos" asp-action="ProcesarVenta" method="post" id="form-pos-venta" class="flex flex-col gap-gutter-lg">
+      @Html.AntiForgeryToken()
+      <input type="hidden" name="id_renta" value="@(rentaSeleccionada?.id_renta)" />
+      <input type="hidden" id="input-id-reporte-dano" name="id_reporte_dano" value="" />
+      <input type="hidden" id="input-id-metodo-pago" name="id_metodo_pago" value="@(metodosPago.FirstOrDefault()?.id_metodo_pago ?? 1)" />
+
+      <!-- Selector de Cliente -->
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-body text-label-sm text-on-surface-variant">Cliente del Ticket</span>
+        <select name="id_cliente" class="w-full rounded bg-surface-container border border-outline px-gutter-md py-gutter-xs font-mono text-mono-sm text-on-surface focus:border-primary">
+          @foreach (var c in clientes)
+          {
+            <option value="@c.id_cliente" selected="@(c.id_cliente == clienteSeleccionadoId)">
+              @@@c.gamertag — @c.nombre_completo
+            </option>
+          }
+        </select>
+      </label>
+
+      <!-- Itemized List -->
+      <div class="flex flex-col gap-gutter-sm divide-y divide-outline">
+        @if (rentaSeleccionada != null)
+        {
+          <div class="flex items-center justify-between pt-gutter-xs">
+            <div>
+              <p class="font-body text-label-md text-on-surface">@etiquetaRenta</p>
+              <p class="font-mono text-mono-sm text-on-surface-variant">Folio: @rentaSeleccionada.folio_renta</p>
+            </div>
+            <span class="font-mono text-mono-md text-on-surface tabular-nums">$@montoRenta.ToString("F2")</span>
+          </div>
+        }
+
+        <div id="pos-dano-row" class="hidden flex items-center justify-between pt-gutter-sm">
+          <div>
+            <p id="pos-dano-nombre" class="font-body text-label-md text-error">Cargo por Daño</p>
+            <p class="font-mono text-mono-sm text-on-surface-variant">Reposición de periférico</p>
+          </div>
+          <span id="pos-dano-monto" class="font-mono text-mono-md text-error tabular-nums">$0.00</span>
+        </div>
+
+        <div id="pos-cart-items" class="flex flex-col gap-gutter-sm divide-y divide-outline"></div>
+      </div>
+
+      <!-- Totals -->
+      <div class="bg-surface-container border border-outline rounded p-gutter-md flex flex-col gap-gutter-xs">
+        <div class="flex items-center justify-between">
+          <span class="font-body text-body-md text-on-surface-variant">Subtotal</span>
+          <span id="pos-subtotal" class="font-mono text-mono-md text-on-surface tabular-nums">$@montoRenta.ToString("F2") MXN</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="font-body text-body-md text-on-surface-variant">Descuento (MXN)</span>
+          <input type="number"
+                 step="0.01"
+                 min="0"
+                 id="input-descuento"
+                 name="total_descuento"
+                 value="0.00"
+                  oninput="recalcularTotalesPos()"
+                 class="w-28 text-right rounded bg-surface border border-outline px-gutter-sm py-0.5 font-mono text-mono-sm text-on-surface" />
+        </div>
+        <div class="flex items-center justify-between border-t border-outline pt-gutter-sm mt-gutter-xs">
+          <span class="font-headline text-headline-sm text-on-surface">Total Neto</span>
+          <span id="pos-total-neto" class="font-mono text-mono-lg text-accent tabular-nums">$@montoRenta.ToString("F2") MXN</span>
+        </div>
+      </div>
+
+      <!-- Payment Module -->
+      <div class="flex flex-col gap-gutter-md">
+        <div class="grid grid-cols-4 gap-gutter-xs" id="botones-metodo-pago">
+          @{
+              var botonesMetodo = new (int Id, string Label)[]
+              {
+                  (1, "Efectivo"),
+                  (2, "Tarjeta"),
+                  (4, "SPEI"),
+                  (5, "Puntos")
+              };
+          }
+          @foreach (var bm in botonesMetodo)
+          {
+            <button type="button"
+                    data-metodo-id="@bm.Id"
+                    onclick="seleccionarMetodoPago(@bm.Id, this)"
+                    class="btn-metodo py-gutter-sm rounded @(bm.Id == 1 ? "bg-primary text-on-primary font-bold" : "bg-surface-container border border-outline text-on-surface hover:border-primary") font-body text-label-md">
+              @bm.Label
+            </button>
+          }
+        </div>
+
+        <div class="grid grid-cols-2 gap-gutter-md">
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-body text-label-sm text-on-surface-variant">Referencia / Voucher</span>
+            <input type="text"
+                   name="numero_operacion_voucher"
+                   placeholder="Opcional (Tarjeta/SPEI)"
+                   class="w-full rounded bg-surface-container border border-outline px-gutter-md py-gutter-xs font-mono text-mono-sm text-on-surface placeholder-on-surface-variant focus:border-primary focus:outline-none" />
+          </label>
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-body text-label-sm text-on-surface-variant">Efectivo Recibido (MXN)</span>
+            <input type="number"
+                   step="0.01"
+                   min="0"
+                   id="input-monto-recibido"
+                   name="monto_recibido"
+                   value="200.00"
+                   oninput="recibidoPosEditado=true;recalcularTotalesPos();"
+                   class="w-full rounded bg-surface-container border border-outline px-gutter-md py-gutter-xs font-mono text-mono-md text-on-surface tabular-nums focus:border-primary focus:outline-none" />
+          </label>
+        </div>
+
+        <div class="flex items-center justify-between px-gutter-md py-gutter-sm rounded bg-surface-container border border-outline">
+          <span class="font-body text-label-md text-on-surface-variant">Cambio a Entregar</span>
+          <span id="pos-cambio" class="font-mono text-mono-lg text-accent tabular-nums">$0.00 MXN</span>
+        </div>
+
+        <div id="pos-alerta-insuficiente" class="hidden px-gutter-md py-gutter-sm rounded bg-error-container border border-error font-body text-body-sm text-on-error-container"></div>
+
+        <div class="grid grid-cols-3 gap-gutter-md">
+          <a asp-controller="Pos" asp-action="CorteTurno"
+             class="col-span-1 py-gutter-md rounded bg-surface-container border border-outline text-on-surface font-body text-label-md hover:border-primary text-center flex items-center justify-center">
+            Corte de Turno
+          </a>
+          <button id="btn-pos-cobrar" type="submit" class="col-span-2 py-gutter-md rounded bg-accent text-on-accent font-body text-label-lg font-bold hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed">
+            COBRAR TICKET
+          </button>
+        </div>
+      </div>
+    </form>
+  </section>
+</div>
+
+@section Scripts {
+<script>
+  const montoRentaBase = @montoRenta.ToString(System.Globalization.CultureInfo.InvariantCulture);
+  let montoDanoExtra = 0;
+  let recibidoPosEditado = false;
+  const carrito = new Map();
+
+  function agregarProductoCarrito(id, nombre, precio, stockMax) {
+    const actual = carrito.get(id) || { id, nombre, precio, cantidad: 0, stockMax };
+    if (actual.cantidad >= stockMax) {
+      alert('No puedes exceder el stock disponible (' + stockMax + ' pzas).');
+      return;
+    }
+    actual.cantidad++;
+    carrito.set(id, actual);
+    renderizarCarrito();
+  }
+
+  function cambiarCantidadCarrito(id, delta) {
+    const item = carrito.get(id);
+    if (!item) return;
+    item.cantidad += delta;
+    if (item.cantidad <= 0) {
+      carrito.delete(id);
+    } else if (item.cantidad > item.stockMax) {
+      item.cantidad = item.stockMax;
+    }
+    renderizarCarrito();
+  }
+
+  function incluirCargoDano(idDano, etiqueta, monto) {
+    document.getElementById('input-id-reporte-dano').value = idDano;
+    document.getElementById('pos-dano-nombre').textContent = 'Daño: ' + etiqueta; // textContent: seguro
+    document.getElementById('pos-dano-monto').textContent = '$' + monto.toFixed(2);
+    document.getElementById('pos-dano-row').classList.remove('hidden');
+    montoDanoExtra = monto;
+    recalcularTotalesPos();
+  }
+
+  function seleccionarMetodoPago(idMetodo, btn) {
+    document.getElementById('input-id-metodo-pago').value = idMetodo;
+    document.querySelectorAll('.btn-metodo').forEach(b => {
+      b.className = 'btn-metodo py-gutter-sm rounded bg-surface-container border border-outline text-on-surface hover:border-primary font-body text-label-md';
+    });
+    btn.className = 'btn-metodo py-gutter-sm rounded bg-primary text-on-primary font-bold font-body text-label-md';
+  }
+
+  function esc(valor) {
+    return String(valor ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function renderizarCarrito() {
+    const container = document.getElementById('pos-cart-items');
+    container.innerHTML = '';
+
+    carrito.forEach(item => {
+      const subtotalLinea = item.precio * item.cantidad;
+      const row = document.createElement('div');
+      row.className = 'flex items-center justify-between pt-gutter-sm';
+      row.innerHTML = `
+        <div>
+          <p class="font-body text-label-md text-on-surface">${esc(item.nombre)}</p>
+          <p class="font-mono text-mono-sm text-on-surface-variant">$${item.precio.toFixed(2)} c/u</p>
+          <input type="hidden" name="productoIds" value="${item.id}" />
+          <input type="hidden" name="cantidades" value="${item.cantidad}" />
+        </div>
+        <div class="flex items-center gap-gutter-sm">
+          <button type="button" onclick="cambiarCantidadCarrito(${item.id}, -1)" class="w-6 h-6 rounded bg-surface-container border border-outline text-on-surface font-mono text-mono-sm">-</button>
+          <span class="font-mono text-mono-md text-on-surface tabular-nums">${item.cantidad}</span>
+          <button type="button" onclick="cambiarCantidadCarrito(${item.id}, 1)" class="w-6 h-6 rounded bg-surface-container border border-outline text-on-surface font-mono text-mono-sm">+</button>
+          <span class="font-mono text-mono-md text-on-surface tabular-nums w-16 text-right">$${subtotalLinea.toFixed(2)}</span>
+        </div>
+      `;
+      container.appendChild(row);
+    });
+
+    recalcularTotalesPos();
+  }
+
+  function recalcularTotalesPos() {
+    let subtotalProd = 0;
+    carrito.forEach(item => {
+      subtotalProd += item.precio * item.cantidad;
+    });
+
+    const subtotal = montoRentaBase + montoDanoExtra + subtotalProd;
+    const descuento = Math.max(0, parseFloat(document.getElementById('input-descuento').value || '0'));
+    const totalNeto = Math.max(0, subtotal - descuento);
+    const inputRecibidoPos = document.getElementById('input-monto-recibido');
+    if (inputRecibidoPos && !recibidoPosEditado) {
+      inputRecibidoPos.value = totalNeto.toFixed(2);
+    }
+    const recibido = Math.max(0, parseFloat(inputRecibidoPos?.value || '0'));
+    const cambio = Math.max(0, recibido - totalNeto);
+
+    document.getElementById('pos-subtotal').textContent = '$' + subtotal.toFixed(2) + ' MXN';
+    document.getElementById('pos-total-neto').textContent = '$' + totalNeto.toFixed(2) + ' MXN';
+    document.getElementById('pos-cambio').textContent = '$' + cambio.toFixed(2) + ' MXN';
+
+    const metodoId = parseInt(document.getElementById('input-id-metodo-pago')?.value || '1', 10);
+    const alerta = document.getElementById('pos-alerta-insuficiente');
+    const btnCobrar = document.getElementById('btn-pos-cobrar');
+
+    if (totalNeto <= 0) {
+      alerta.textContent = 'Agrega productos o vincula una renta para cobrar.';
+      alerta.classList.remove('hidden');
+      btnCobrar.disabled = true;
+    } else if (metodoId === 1 && recibido < totalNeto) {
+      const faltante = totalNeto - recibido;
+      alerta.textContent = `Monto insuficiente en efectivo: faltan $${faltante.toFixed(2)} MXN — cobro bloqueado.`;
+      alerta.classList.remove('hidden');
+      btnCobrar.disabled = true;
+    } else {
+      alerta.classList.add('hidden');
+      btnCobrar.disabled = false;
+    }
+  }
+
+  function filtrarProductosPos(term) {
+    const q = (term || '').trim().toLowerCase();
+    document.querySelectorAll('.pos-prod-card').forEach(card => {
+      const texto = card.dataset.prodSearch || '';
+      card.classList.toggle('hidden', q !== '' && !texto.includes(q));
+    });
+  }
+
+  function agregarPrimerProductoPos() {
+    const q = (document.getElementById('pos-search-input')?.value || '').trim().toLowerCase();
+    if (!q) return;
+    const cards = Array.from(document.querySelectorAll('.pos-prod-card[data-prod-id]'))
+      .filter(c => !c.classList.contains('hidden'));
+    const match = cards.find(c => c.dataset.prodCodigo === q) || cards[0];
+    if (match) {
+      match.click();
+      document.getElementById('pos-search-input').value = '';
+      filtrarProductosPos('');
+    }
+  }
+
+  document.getElementById('form-pos-venta')?.addEventListener('submit', function () {
+    const btn = document.getElementById('btn-pos-cobrar');
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = 'PROCESANDO...';
+    }
+  });
+
+  const metodoInput = document.getElementById('input-id-metodo-pago');
+  const origSeleccionar = seleccionarMetodoPago;
+  seleccionarMetodoPago = function (idMetodo, btn) {
+    origSeleccionar(idMetodo, btn);
+    recalcularTotalesPos();
+  };
+
+  recalcularTotalesPos();
+</script>
+}

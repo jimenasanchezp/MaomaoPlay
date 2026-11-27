@@ -1,0 +1,64 @@
+@model MaomaoPlay.Web.Models.tbl_equipos
+@{
+    ViewData["Title"] = "Detalles y Auditoría — Equipos Físicos (16 Estaciones)";
+}
+
+<!-- Breadcrumb -->
+<nav aria-label="Breadcrumb" class="flex items-center gap-gutter-sm font-mono text-mono-sm text-on-surface-variant">
+  <span>Catálogos CRUD / Equipos Físicos (16 Estaciones) (tbl_equipos) /</span>
+  <span class="text-on-surface font-bold">Detalles del Registro #@Model.id_equipo</span>
+</nav>
+
+<!-- Top Dark Carbon Card: Información del Registro -->
+<section class="bg-surface border border-outline rounded-md p-gutter-xl flex flex-col gap-gutter-lg">
+  <header class="border-b border-outline pb-gutter-md flex items-center justify-between">
+    <h1 class="font-headline text-headline-md text-on-surface">Información del Registro</h1>
+    <span class="px-gutter-md py-gutter-xs rounded-full bg-accent text-on-accent font-body text-label-sm font-bold">Activo</span>
+  </header>
+
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg">
+    <div class="bg-surface-container border border-outline rounded p-gutter-md flex flex-col gap-gutter-xs">
+      <span class="font-body text-label-sm text-on-surface-variant">Código</span>
+      <span class="font-mono text-mono-md text-on-surface">@Model.codigo_equipo</span>
+    </div>
+    <div class="bg-surface-container border border-outline rounded p-gutter-md flex flex-col gap-gutter-xs">
+      <span class="font-body text-label-sm text-on-surface-variant">Nombre de Estación</span>
+      <span class="font-headline text-headline-sm text-on-surface">@Model.nombre_equipo</span>
+    </div>
+    <div class="bg-surface-container border border-outline rounded p-gutter-md flex flex-col gap-gutter-xs">
+      <span class="font-body text-label-sm text-on-surface-variant">Tipo</span>
+      <span class="font-headline text-headline-sm text-on-surface">@(Model.TipoEquipo?.nombre_tipo ?? Model.id_tipo_equipo.ToString())</span>
+    </div>
+    <div class="bg-surface-container border border-outline rounded p-gutter-md flex flex-col gap-gutter-xs">
+      <span class="font-body text-label-sm text-on-surface-variant">Estatus</span>
+      <span class="font-mono text-mono-md text-on-surface">@(Model.EstatusEquipo?.nombre_estatus ?? Model.id_estatus_equipo.ToString())</span>
+    </div>
+    <div class="bg-surface-container border border-outline rounded p-gutter-md flex flex-col gap-gutter-xs">
+      <span class="font-body text-label-sm text-on-surface-variant">Dirección IP</span>
+      <span class="font-mono text-mono-md text-on-surface">@Model.direccion_ip</span>
+    </div>
+    <div class="bg-surface-container border border-outline rounded p-gutter-md flex flex-col gap-gutter-xs">
+      <span class="font-body text-label-sm text-on-surface-variant">Dirección MAC</span>
+      <span class="font-mono text-mono-md text-on-surface">@Model.direccion_mac</span>
+    </div>
+    <div class="bg-surface-container border border-outline rounded p-gutter-md flex flex-col gap-gutter-xs">
+      <span class="font-body text-label-sm text-on-surface-variant">Especificaciones</span>
+      <span class="font-headline text-headline-sm text-on-surface">@(Model.especificaciones ?? "—")</span>
+    </div>
+  </div>
+</section>
+
+<!-- Bottom Highlighted Card: Immutable Audit Panel (Electric Violet Border) -->
+<partial name="_PanelAuditoriaInmutable" model="Model" />
+
+<!-- Bottom Action Buttons -->
+<footer class="flex items-center justify-between pt-gutter-sm">
+  <a asp-action="Index" class="inline-flex items-center gap-gutter-sm px-gutter-lg py-gutter-md rounded bg-surface-container border border-outline text-on-surface hover:border-primary">
+    <span class="material-symbols-outlined text-body-lg" aria-hidden="true">arrow_back</span>
+    <span class="font-body text-label-lg">Volver al listado (Index)</span>
+  </a>
+  <a asp-action="Edit" asp-route-id="@Model.id_equipo" class="inline-flex items-center gap-gutter-sm px-gutter-lg py-gutter-md rounded bg-accent text-on-accent font-bold hover:opacity-90">
+    <span class="material-symbols-outlined text-body-lg" aria-hidden="true">edit</span>
+    <span class="font-body text-label-lg">Editar registro (Edit)</span>
+  </a>
+</footer>
