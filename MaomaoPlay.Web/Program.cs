@@ -100,8 +100,6 @@ var app = builder.Build();
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Operacion/Error");
-    app.UseHsts();
-    app.UseHttpsRedirection();
 }
 
 // Cabeceras de seguridad y sin caché para páginas con datos de la sesión
@@ -144,3 +142,5 @@ app.MapControllerRoute(
     pattern: "{controller=Operacion}/{action=Index}/{id?}");
 
 app.Run();
+
+public partial class Program { }

@@ -36,6 +36,8 @@ public class AuthController : Controller
     // Pausa por combinación usuario + IP (evita que un tercero deje sin acceso a una cuenta ajena)
     private static readonly ConcurrentDictionary<string, EstadoIntentos> Intentos = new();
 
+    public static void ResetRateLimitsForTesting() => Intentos.Clear();
+
     private readonly MaomaoDbContext _context;
     private readonly ServicioCriptografico _cripto;
     private readonly ILogger<AuthController> _logger;
