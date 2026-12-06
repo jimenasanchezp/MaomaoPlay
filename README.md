@@ -12,7 +12,7 @@
   </p>
 
   <p>
-    <a href="./README/Proyecto_Integrador_Unificado_APA7.pdf">📄 Documento Maestro (PDF · APA 7)</a> ·
+    <a href="./README/Proyecto_Integrador.pdf">📄 Documento Maestro (PDF · APA 7)</a> ·
     <a href="./Proyecto%20Integrador%20Presentación.pdf">📊 Presentación Ejecutiva (PDF)</a> ·
     <a href="./README/practica_red_maomao_play.mp4">🎬 Video Práctica de Red (MP4)</a>
   </p>
@@ -49,7 +49,7 @@ MaomaoPlay/
 ├── MaomaoPlay.Tests/                                     # Suite de pruebas automatizadas (xUnit)
 ├── MaomaoPlay.sln                                        # Solución .NET 10
 ├── README/                                               # Documentación oficial exportada en PDF y video
-│   ├── Proyecto_Integrador_Unificado_APA7.pdf            # Documento maestro completo (APA 7)
+│   ├── Proyecto_Integrador.pdf                             # Documento maestro completo (APA 7)
 │   ├── Capitulo_1_Fundamentacion_y_Metodologia.pdf       # Capítulo I
 │   ├── Capitulo_2_AMSI.pdf                               # Capítulo II
 │   ├── Capitulo_3_Diseno_y_Normalizacion_FBD.pdf         # Capítulo III
@@ -125,4 +125,4 @@ MaomaoPlay/
 
 ## Documentación Académica Completa
 Las conclusiones formales y el listado íntegro de fuentes en formato **APA 7.ª edición** se encuentran consolidados en el documento maestro:
-- 📄 [`Proyecto_Integrador_Unificado_APA7.pdf`](./README/Proyecto_Integrador_Unificado_APA7.pdf)
+- 📄 [`Proyecto_Integrador.pdf`](./README/Proyecto_Integrador.pdf)
