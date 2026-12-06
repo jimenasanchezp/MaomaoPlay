@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="./logo_maomao.jpg" alt="Maomao Play Gaming Center" width="140" />
+  <img src="./MaomaoPlay.Web/wwwroot/img/logo_maomao.jpg" alt="Maomao Play Gaming Center" width="140" />
   <h1>Maomao Play — Gaming Center &amp; Esports Lounge</h1>
   <p><strong>Proyecto Integrador Multiasignatura · Tecnológico Nacional de México (TecNM)</strong><br />
   Instituto Tecnológico Superior de Monclova</p>
