@@ -44,9 +44,11 @@ Plataforma integral para la gestión operativa, financiera, de red y normativa d
 - **Interfaces UI y Diagramas:** [`./stitch_maomao_play_gaming_center_ui`](./stitch_maomao_play_gaming_center_ui) · [`./diagramas_presentacion`](./diagramas_presentacion)
 
 ```text
-proyecto_01/
-├── App/                                                  # Código fuente (.NET 10: MaomaoPlay.Web & MaomaoPlay.Tests)
-├── README/                                               # Documentación oficial exportada en PDF
+MaomaoPlay/
+├── MaomaoPlay.Web/                                       # Aplicación web ASP.NET Core MVC (.NET 10)
+├── MaomaoPlay.Tests/                                     # Suite de pruebas automatizadas (xUnit)
+├── MaomaoPlay.sln                                        # Solución .NET 10
+├── README/                                               # Documentación oficial exportada en PDF y video
 │   ├── Proyecto_Integrador_Unificado_APA7.pdf            # Documento maestro completo (APA 7)
 │   ├── Capitulo_1_Fundamentacion_y_Metodologia.pdf       # Capítulo I
 │   ├── Capitulo_2_AMSI.pdf                               # Capítulo II
@@ -55,8 +57,9 @@ proyecto_01/
 │   ├── Capitulo_5_Implementacion_Multi_SGBD_FBD.pdf      # Capítulo V
 │   ├── Capitulo_6_Gestion_Normativa_TLI.pdf              # Capítulo VI
 │   ├── Guia_Armado_Cisco_Packet_Tracer.pdf               # Guía de armado de red (PDF)
-│   └── practica_red_maomao_play.mp4                      # Video práctica de red (MP4)
+│   └── practica_red_maomao_play.mp4                      # Video práctica de red (MP4 via Git LFS)
 ├── stitch_maomao_play_gaming_center_ui/                  # Prototipos / Mockups de interfaz
+├── diagramas_presentacion/                               # Diagramas de la presentación
 ├── Proyecto Integrador Presentación.pdf                  # Presentación ejecutiva (Slides en PDF)
 ├── maomao_sqlserver_v2.sql                               # Anexo A: Script DDL/DML SQL Server
 ├── maomao_postgresql_v2.sql                              # Anexo A: Script DDL/DML PostgreSQL
@@ -65,7 +68,7 @@ proyecto_01/
 ├── diccionario_datos.xlsx                                # Diccionario de datos (22 tablas)
 ├── subir_postgresql.bat                                  # Script de carga rápida PostgreSQL
 ├── iniciar_servidor_red.bat                              # Script de arranque del servidor/app
-└── diagrama_*.png / .svg / .md                           # Diagramas ER, red, rack y UML
+└── diagrama_*.png / .md                                  # Diagramas ER, red y autenticación
 ```
 
 ---
@@ -79,9 +82,9 @@ proyecto_01/
 
 ### 2. Aplicación Web y Pruebas (Anexo C)
 1. Verificar requisitos previos (`.NET 10 SDK` y motor SQL Server o PostgreSQL activo).
-2. Configurar las cadenas de conexión en [`./App`](./App).
-3. Iniciar la aplicación con [`iniciar_servidor_red.bat`](./iniciar_servidor_red.bat) (o `dotnet run` dentro de `App/MaomaoPlay.Web`).
-4. Ejecutar la suite de pruebas automatizadas con `dotnet test` sobre `App/MaomaoPlay.Tests`.
+2. Configurar las cadenas de conexión en [`./MaomaoPlay.Web`](./MaomaoPlay.Web).
+3. Iniciar la aplicación con [`iniciar_servidor_red.bat`](./iniciar_servidor_red.bat) (o `dotnet run` dentro de [`./MaomaoPlay.Web`](./MaomaoPlay.Web)).
+4. Ejecutar la suite de pruebas automatizadas con `dotnet test` sobre [`./MaomaoPlay.Tests`](./MaomaoPlay.Tests).
 
 ### 3. Simulación de Red y Video Demostrativo (Anexo B)
 * Abrir [`topologia_proyecto-integrador_centro-videojuegos.pkt`](./topologia_proyecto-integrador_centro-videojuegos.pkt) en **Cisco Packet Tracer**.
