@@ -37,11 +37,11 @@ Plataforma integral para la gestión operativa, financiera, de red y normativa d
 ---
 
 ## Stack Tecnológico y Arquitectura
-- **Aplicación Web y Pruebas:** ASP.NET Core MVC (`.NET 10`), Entity Framework Core (`App/MaomaoPlay.Web`) y pruebas de integración/seguridad con **xUnit** (`App/MaomaoPlay.Tests`).
+- **Aplicación Web y Pruebas:** ASP.NET Core MVC (`.NET 10`), Entity Framework Core (`MaomaoPlay.Web`) y pruebas de integración/seguridad con **xUnit** (`MaomaoPlay.Tests`).
 - **Bases de Datos (Multi-SGBD + *Hot Swap*):** Microsoft SQL Server 2022 y PostgreSQL (22 tablas en BCNF, 0 % de tablas huérfanas).
 - **Seguridad Criptográfica y RBAC:** `PBKDF2-HMAC-SHA512` (100,000 iteraciones + *salt* CSPRNG de 32 bytes) y `BCrypt` (factor de costo 12), protección anti-enumeración, bloqueo progresivo ante fuerza bruta y bitácora inmutable.
 - **Infraestructura de Red:** Cisco Packet Tracer (modelo jerárquico de 3 capas, VLSM, VLANs, Port Security, VTY y cableado estructurado ANSI/TIA/EIA-568-B).
-- **Interfaces UI y Diagramas:** [`./stitch_maomao_play_gaming_center_ui`](./stitch_maomao_play_gaming_center_ui) · [`./diagramas_presentacion`](./diagramas_presentacion)
+- **Interfaces UI y Diagramas:** [`stitch_maomao_play_gaming_center_ui/`](https://github.com/jimenasanchezp/MaomaoPlay/tree/main/stitch_maomao_play_gaming_center_ui) · [`diagramas_presentacion/`](https://github.com/jimenasanchezp/MaomaoPlay/tree/main/diagramas_presentacion)
 
 ```text
 MaomaoPlay/
@@ -82,9 +82,9 @@ MaomaoPlay/
 
 ### 2. Aplicación Web y Pruebas (Anexo C)
 1. Verificar requisitos previos (`.NET 10 SDK` y motor SQL Server o PostgreSQL activo).
-2. Configurar las cadenas de conexión en [`./MaomaoPlay.Web`](./MaomaoPlay.Web).
-3. Iniciar la aplicación con [`iniciar_servidor_red.bat`](./iniciar_servidor_red.bat) (o `dotnet run` dentro de [`./MaomaoPlay.Web`](./MaomaoPlay.Web)).
-4. Ejecutar la suite de pruebas automatizadas con `dotnet test` sobre [`./MaomaoPlay.Tests`](./MaomaoPlay.Tests).
+2. Configurar las cadenas de conexión en [`MaomaoPlay.Web/`](https://github.com/jimenasanchezp/MaomaoPlay/tree/main/MaomaoPlay.Web).
+3. Iniciar la aplicación con [`iniciar_servidor_red.bat`](./iniciar_servidor_red.bat) (o `dotnet run` dentro de [`MaomaoPlay.Web/`](https://github.com/jimenasanchezp/MaomaoPlay/tree/main/MaomaoPlay.Web)).
+4. Ejecutar la suite de pruebas automatizadas con `dotnet test` sobre [`MaomaoPlay.Tests/`](https://github.com/jimenasanchezp/MaomaoPlay/tree/main/MaomaoPlay.Tests).
 
 ### 3. Simulación de Red y Video Demostrativo (Anexo B)
 * Abrir [`topologia_proyecto-integrador_centro-videojuegos.pkt`](./topologia_proyecto-integrador_centro-videojuegos.pkt) en **Cisco Packet Tracer**.
